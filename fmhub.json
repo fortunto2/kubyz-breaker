@@ -1,10 +1,11 @@
 {
   "what": "A break chopper played on the Bashkir kubyz (mouth harp): long melodic pieces, rests and vowel-true swaps instead of 16th clicks. 13 KUBYZ modes from rave to ambient on the main page's knobs, breaks tuned to the reed, stems over USB. A fork of LOAF BREAKER by FLEXOR.",
   "author": "fortunto2",
-  "sounds": "own recordings: every break is the author's own Tatar, Bashkir and Yakut kubyz playing (CC BY 4.0); drums synthesized",
+  "sounds": "own: every break is the author's own Tatar, Bashkir and Yakut kubyz playing (CC BY 4.0); the drums are synthesized",
   "kinds": [
     "drums"
   ],
   "image": "docs/img/kubyz/icon.png",
-  "color": "#FFFFFF"
+  "color": "#FFFFFF",
+  "video": "https://github.com/fortunto2/kubyz-breaker/releases/download/v1.0.0/demo-1.mp4"
 }
