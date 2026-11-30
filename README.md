@@ -43,6 +43,8 @@ Three live takes from the FM-1, 30 s each, with the break and drum stems drawn u
 [take 1](../../releases/latest/download/demo-1.mp4) · [take 2](../../releases/latest/download/demo-2.mp4) ·
 [take 3](../../releases/latest/download/demo-3.mp4).
 
+<p align="center"><img src="docs/img/kubyz/screens.png" alt="KUBYZ BREAKER's screens: the splash, PERFORM playing a kubyz break in RAVE, DUB, AMBIENT and WHOLE, a white key held, a factory pattern, the KICK menu" width="760"></p>
+
 ## What it adds
 
 **KUBYZ mode** (HOME, right after PERFORM). K1 picks one of 13 modes. Each mode is a whole recipe: how often a long

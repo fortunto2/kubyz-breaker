@@ -1,0 +1,36 @@
+# KUBYZ BREAKER: the README's screens of our own firmware (the splash, KUBYZ mode on PERFORM in four recipes,
+# the patterns, the kick, the drums), playing the factory patterns on the kubyz breaks.
+#   app/build/host/kubyz-breaker_host tests/scenarios/kzshots.txt app/build/scenarios
+splash
+shot kz_splash.png
+wait 4200
+shot kz_start.png
+tap PLAY
+wait 1200
+shot kz_perform.png
+turn K1 6
+wait 900
+shot kz_dub.png
+turn K1 3
+wait 900
+shot kz_breath.png
+turn K1 3
+wait 900
+shot kz_whole.png
+turn K1 -12
+wait 300
+key w5 down
+wait 500
+shot kz_held.png
+key w5 up
+tap SEQ
+wait 800
+shot kz_seq.png
+tap EDIT
+wait 900
+shot kz_kick.png
+tap HOME
+wait 300
+turn PRESET 9
+wait 900
+shot kz_p10.png

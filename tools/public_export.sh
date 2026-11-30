@@ -6,7 +6,7 @@ set -eu
 DEST=${1:?DEST}
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$DEST"; DEST=$(cd "$DEST" && pwd)   # (absolute: the copy runs from SRC)
-EXCL='^breaks/(classics|cw|flexor|huge)/|^art/(loaf_breaker|loaf_lord)\.webp$|^art/egg_|^\.github/workflows/(loaf|loaftest|mutant|reorg|pages)\.yml$'
+EXCL='^docs/img/(banner|banner-light|screens|pads|kick|live|menus|card|loaf_breaker_card)\.png$|^breaks/(classics|cw|flexor|huge)/|^art/(loaf_breaker|loaf_lord)\.webp$|^art/egg_|^\.github/workflows/(loaf|loaftest|mutant|reorg|pages)\.yml$'
 cd "$SRC"
 git ls-files | grep -Ev "$EXCL" | while IFS= read -r f; do
   [ -f "$f" ] || continue          # (a submodule is a directory: added by the public repo itself)

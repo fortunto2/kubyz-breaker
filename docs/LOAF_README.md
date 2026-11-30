@@ -1,9 +1,4 @@
-<p align="center">
-<picture>
-<source media="(prefers-color-scheme: light)" srcset="docs/img/banner-light.png">
-<img src="docs/img/banner.png" alt="LOAF BREAKER" width="340">
-</picture>
-</p>
+<p align="center"><b>LOAF BREAKER</b> (upstream README, kept for reference; its pictures are on <a href="https://github.com/FLEXOR-R/loaf-breaker">FLEXOR-R/loaf-breaker</a>)</p>
 
 <h1 align="center">LOAF BREAKER</h1>
 <p align="center"><b>A hardcore kick synthesizer powerhouse and a breakbeat chopper for the M-VAVE FM-1.</b><br>HARDCORE - GABBER - BREAKCORE - TERROR - SPEEDCORE</p>
@@ -47,15 +42,7 @@ chain, patterns: 64 of them here) and drives it into hardcore and breakcore:
 
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0). No Bluetooth: MIDI over USB and the TRS jack.
 
-![LOAF BREAKER's screens: the splash, the start screen, playing (the CDJ view), the slices, a key held, the KICK menu's RGB view](docs/img/screens.png)
-
-![Holding a pad shows its effect and puts its settings on K1-K4: roll, gate, freeze, filter throw, vinyl break, the ARP key's overlay, kick triplets; ARP › BLACK, the keys' layout](docs/img/pads.png)
-
-![The kick: the built-in kicks (PRESET), the TOK attack, DIST (DISTO), the clean tail, the snare, the kick's FX1](docs/img/kick.png)
-
-![Live: TRACKS, PLAY (the radio), a build before the drop, a step's HITS, the MASTER (COMP, DUCK, MAX OUT), the pattern](docs/img/live.png)
-
-![The newest menus: ARP's sixteen effects (each on the break or the kick), SEL BLACK, the kick's TAIL MODE SPLIT, a white key's LENGTH (each break its own), SONG › BUILD BRK, AFTER DROP SAME, MIX › ROUTING, the FX page's FX MIX, SYSTEM › DISPLAY, RESET, the kick's tail GATE, SYSTEM › LIGHTS](docs/img/menus.png)
+LOAF BREAKER's screens, pads, kick and menus: see [the upstream README](https://github.com/FLEXOR-R/loaf-breaker#readme).
 
 - **The manual**: [online](https://flexor-r.github.io/loaf-breaker/manual/), or [app/docs/MANUAL.md](app/docs/MANUAL.md)
 - **Download the firmware**: [releases](../../releases) (`loaf-breaker-A.B.C.fwsc`, e.g. `loaf-breaker-0.9.76.fwsc`), each release also carries
