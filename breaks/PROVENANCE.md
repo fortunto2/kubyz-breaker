@@ -1,8 +1,9 @@
 # Where every sound in KUBYZ BREAKER comes from
 
 Every recording in this repository and in the sound pack is the author's (fortunto2) own kubyz playing, recorded by
-him. They are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit: "kubyz recordings by
-fortunto2".
+him. They are licensed under the [KUBYZ BREAKER Sound License](LICENSE.md): free in your own music, commercial
+included, with credit "kubyz recordings by RUST"; not for resale as a pack, not for Content ID. Copies from
+v1.0.0-1.0.2 stay CC BY 4.0.
 
 | Folder | What | Origin |
 |---|---|---|

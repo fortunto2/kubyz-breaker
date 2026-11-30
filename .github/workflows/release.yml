@@ -61,7 +61,7 @@ jobs:
           cp -r breaks/kubyz "$D/tuned"
           cp -r breaks/kubyz_user "$D/user-area"
           cp breaks/PROVENANCE.md "$D/"
-          printf 'Kubyz recordings by fortunto2, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nhttps://github.com/%s\n' "$GITHUB_REPOSITORY" > "$D/LICENSE.txt"
+          cp breaks/LICENSE.md "$D/LICENSE.md"
           zip -qr "app/build/$D.zip" "$D"
 
       - uses: actions/attest-build-provenance@v2
@@ -77,7 +77,7 @@ jobs:
             Install `kubyz-breaker-${{ env.VERSION }}.fwsc` with fm1-base's web installer (Chrome or Edge, the FM-1 on
             USB, other MIDI tabs closed): https://charlesvestal.github.io/fm1-base/install/
             The sound pack (`kubyz-breaker-sounds-${{ env.VERSION }}.zip`): every kubyz recording behind the firmware,
-            CC BY 4.0.
+            free in your own music (KUBYZ BREAKER Sound License: credit, no resale as a pack, no Content ID).
           files: |
             app/build/kubyz-breaker-${{ env.VERSION }}.fwsc
             app/build/kubyz-breaker-sounds-${{ env.VERSION }}.zip

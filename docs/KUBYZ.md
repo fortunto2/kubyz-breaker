@@ -265,3 +265,12 @@ app.c, checked byte for byte against the backup). A group with no objects of its
 save's groups past P16) comes in as `grp_factory(g)`; a saved group never changes. Image 579,548 B of 581,564 (~2 KB
 left). Scenario factorypats (a new FM-1: P2's kick and hat lanes). To refresh them: back up the FM-1
 (`fm1_backup.py backup F --magic LBRK`), run the tool, build.
+
+## 12v: the sound pack's own licence (30 Nov 2026)
+
+The kubyz recordings leave CC BY 4.0 for `breaks/LICENSE.md` (KUBYZ BREAKER Sound License 1.0): free in anyone's
+music, commercial included, with credit; not resold as a pack; never registered with Content ID or another
+fingerprint system. Why: the author releases his own tracks built on these sounds through a distributor with Content
+ID; under CC BY anyone could register a track made of them and claim his uploads (and CC BY forbids no such thing).
+Copies from v1.0.0-1.0.2 stay CC BY (a CC licence can't be taken back). The release zip carries LICENSE.md instead
+of the one-line LICENSE.txt.

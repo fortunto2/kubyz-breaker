@@ -22,7 +22,7 @@ breaks for recordings of a real kubyz and adds a way of playing them that lets t
 
 | | LOAF BREAKER | KUBYZ BREAKER |
 |---|---|---|
-| Breaks | Amen and record breaks | 10 recordings of a real kubyz (Tatar, Bashkir, Yakut), the author's own, free as a CC BY sound pack |
+| Breaks | Amen and record breaks | 10 recordings of a real kubyz (Tatar, Bashkir, Yakut), the author's own, a free royalty-free sound pack |
 | Main page knobs | GATE, break and drum filters | **KUBYZ mode**: 13 modes from RAVE to AMBIENT, SPAN, LENGTH, SPACE (hold FX for the old knobs) |
 | Slices | 16ths, rearranged by the generator | long pieces (an 8th up to a bar), rests, swaps only between slices with the same **vowel** |
 | Tuning | as recorded | every break in C# at 120 BPM, the reed's note; the kick's tail on G#1 |
@@ -89,8 +89,9 @@ Identity `FM-1_8712…`. Going back to LOAF BREAKER or any other firmware works 
 ## The sound pack
 
 `kubyz-breaker-sounds-*.zip` on the releases page has every kubyz recording behind the firmware as WAV, the raw takes
-and the tuned breaks, with tempo and bars in the names. They are free to use in your own music
-under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit "kubyz recordings by fortunto2". All of them are
+and the tuned breaks, with tempo and bars in the names. They are free to use in your own music,
+commercial included, under the [KUBYZ BREAKER Sound License](breaks/LICENSE.md): credit "kubyz recordings by RUST";
+don't resell them as a pack, and don't register them with Content ID or any fingerprint system. All of them are
 the author's own playing (Tatar, Bashkir and Yakut kubyz). See [`breaks/PROVENANCE.md`](breaks/PROVENANCE.md).
 
 ## Play it from Claude
@@ -116,4 +117,4 @@ Code: [MPL-2.0](LICENSE), as the projects it comes from.
 - [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal, and felucca-bsp, from Felucca by Leo
   Kuroshita (Hügelton Instruments).
 
-Sounds: CC BY 4.0, see above. The icon comes from KubizBeat's app icon.
+Sounds: the [KUBYZ BREAKER Sound License](breaks/LICENSE.md), see above (v1.0.0-1.0.2 copies stay CC BY 4.0). The icon comes from KubizBeat's app icon.
