@@ -28,6 +28,12 @@ no place for credits, you need not add one.
    uses them.
 3. Claim that you made or own the recordings themselves.
 
+## The author's own releases
+
+The author releases his own music made with these recordings and may register it with Content ID through his
+distributor. If such a claim ever lands on your track because it uses these recordings under this licence, open an
+issue at https://github.com/fortunto2/kubyz-breaker/issues and the claim will be released.
+
 ## Copies obtained before this licence
 
 Copies of the recordings obtained from releases v1.0.0 to v1.0.2 (up to 30 November 2026) stay under
