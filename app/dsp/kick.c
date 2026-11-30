@@ -283,7 +283,7 @@ BRK_COLD static void kc_make(const kick_t *k, kc_t *c, const volatile int8_t *sy
         c->rb_s = (uint32_t)(spb * (0.125f + 0.5f * brk_clampf(p_rbs, 0.0f, 1.0f)));
         c->rb_e = (uint32_t)spb;
     }
-    if (!c->pe_dec)
+    if (c->pe_dec == 0.0f)
         c->pe_dec = decay_factor(120.0f);     /* SUB's drop and GRIT's */
     c->pe2_dec = decay_factor(40.0f);     /* PUNCH's fast sweep */
     {
@@ -534,7 +534,7 @@ static inline float kv_tick(kv_t *v, const kc_t *c)
     float x[KICK_LAYERS], y = 0.0f, d, out, dirt = 1.0f, xlow = 0.0f;
     float clean = c->csub > 0.0f ? brk_sin_turns(v->ph[KL_SUB]) * v->env[KL_SUB] : 0.0f;   /* (CLEAN SUB: the SUB's
                                           * sine, this sample, before anything drives it) */
-    uint32_t i;
+    uint32_t i, on;
     /* LOAF BREAKER LAB: the drop's shape: EXP as always, LINEAR or SNAP a ramp landing on the note */
     float pv = v->pe;
     if (c->curve) {
@@ -546,19 +546,31 @@ static inline float kv_tick(kv_t *v, const kc_t *c)
     v->ph[KL_SUB] += c->f[KL_SUB] * v->pm * (1.0f + c->sdrop * pv);   /* (SYNTH: its DROP) */
     if (v->hold == 0xFFFFFFFFu)
         v->hold = c->hold_n;
+    /* kubyz12i: a layer at level 0, or died away (under -120 dB), is not computed: it adds nothing (its phase waits,
+     * the next hit starts it from 0 anyway). Measured: the kick was 1.7 ms of the block's 5.8, every block.
+     * A layer through KFX_FILTER stays on while its level is up: the resonance rings on after the input dies.
+     * In LAB CLEAN a layer is heard at env / SUB's env (below), so its threshold falls with the SUB's. */
+    float th = c->clean ? 1e-6f * (v->env[KL_SUB] > 1e-4f ? v->env[KL_SUB] : 1e-4f) : 1e-6f;
+#define KV_ON(L) ((c->lvl[L] > 0.0f && (v->env[L] > th || c->fx[L] == KFX_FILTER)) << (L))
+    on = KV_ON(KL_PUNCH) | KV_ON(KL_GRIT) | KV_ON(KL_CLICK) | 1u << KL_SUB;
+#undef KV_ON
+    x[KL_PUNCH] = x[KL_GRIT] = x[KL_CLICK] = 0.0f;
     /* PUNCH: a sine swept down fast from far above */
-    x[KL_PUNCH] = brk_sin_turns(v->ph[KL_PUNCH]);
-    v->ph[KL_PUNCH] += c->f[KL_PUNCH] * v->pm * (1.0f + c->punch_sweep * v->pe2);
+    if (on >> KL_PUNCH & 1u) {
+        x[KL_PUNCH] = brk_sin_turns(v->ph[KL_PUNCH]);
+        v->ph[KL_PUNCH] += c->f[KL_PUNCH] * v->pm * (1.0f + c->punch_sweep * v->pe2);
+    }
     /* GRIT: FM (the modulator at 1.41x), driven, noise by its tone */
-    x[KL_GRIT] = soft(4.0f * (brk_sin_turns(v->ph[KL_GRIT] + c->grit_index * 0.159f * brk_sin_turns(v->ph2)) +
-                              c->grit_noise * noise(v)));
-    {                                    /* (LAB CLEAN: GRIT falls as the SUB does, its FM harmonic) */
-        float ge = c->clean ? 1.0f + c->sdrop * pv : 1.0f + pv;
+    if (on >> KL_GRIT & 1u) {
+        float ge = c->clean ? 1.0f + c->sdrop * pv : 1.0f + pv;   /* (LAB CLEAN: GRIT falls as the SUB does, its FM
+                                          * harmonic) */
+        x[KL_GRIT] = soft(4.0f * (brk_sin_turns(v->ph[KL_GRIT] + c->grit_index * 0.159f * brk_sin_turns(v->ph2)) +
+                                  c->grit_noise * noise(v)));
         v->ph[KL_GRIT] += c->f[KL_GRIT] * v->pm * ge;
         v->ph2 += c->f[KL_GRIT] * v->pm * c->grat * ge;
     }
     /* CLICK: noise high-passed at its pitch, and a click ringing there; tone between them */
-    {
+    if (on >> KL_CLICK & 1u) {
         float n = noise(v), ring = brk_sin_turns(v->ph[KL_CLICK]);
         v->lp += (n - v->lp) * c->click_k;
         x[KL_CLICK] = (n - v->lp) * c->click_noise + ring * (1.0f - c->click_noise);
@@ -575,7 +587,8 @@ static inline float kv_tick(kv_t *v, const kc_t *c)
         }
         if (v->ph[i] >= 1.0f)
             v->ph[i] -= (float)(uint32_t)v->ph[i];
-        y += layer_fx(v, c, i, x[i] * e) * c->lvl[i];
+        if (on >> i & 1u)
+            y += layer_fx(v, c, i, x[i] * e) * c->lvl[i];
         if (i == KL_SUB && v->hold)      /* (SYNTH: the SUB held at full) */
             v->hold--;
         else
@@ -840,6 +853,7 @@ BRK_COLD void kick_init(void)
 
 BRK_COLD void kick_set(const kick_t *k) { *(kick_t *)&p_k = *k; }
 void kick_hit(void) { p_hits++; }
+int kick_hit_due(void) { return p_hits != hits_seen; }   /* (KUBYZ: a MIDI/pad kick the next render plays: DUCK hears it) */
 void kick_speed(const float *sp) { ks_sp = sp; }
 static const float *ks_pm;               /* (crossbreed) the next render's hits' pitches (kick_pitches), 0 none */
 void kick_pitches(const float *pm) { ks_pm = pm; }
@@ -1052,7 +1066,7 @@ static struct {
     uint8_t (*col)[4];
     uint8_t *px;
     int8_t *wv;
-} kp BRK_POOL;
+} kp;                                    /* (LOAF KUBYZ: out of the pool, for the deep USB ring: FM1B_UAC_DEEP) */
 BRK_COLD void kick_pic_start(const kick_t *k, uint32_t rgb, uint8_t (*col)[4], uint8_t *px, int8_t *wv, uint32_t n,
                              uint32_t ms, uint32_t height)
 {
@@ -1192,5 +1206,5 @@ BRK_COLD void kick_preset(kick_t *k, uint32_t i)
 BRK_COLD void kick_defaults(kick_t *k)
 {
     kick_preset(k, KICK_PRESET_ROTTERDAM);   /* ROTTERDAM: CHOPPAH is for the hard stuff */
-    k->volume = 0.8f;
+    k->volume = 0.6f;                    /* (KUBYZ: -2.5 dB: measured 2026-11-29 the kick sat 4.1 LU over the break; now ~1.6) */
 }

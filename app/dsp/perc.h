@@ -78,6 +78,11 @@ void perc_hit(uint32_t voice);           /* main loop (a MIDI note): at the next
 /* render: n samples into out (overwritten); hits at the sample offsets at[0..nat-1] (rising), who[k] the voices
  * (bit PV_*) hit there */
 void perc_render(float *out, uint32_t n, const uint16_t *at, const uint8_t *who, uint32_t nat);
+/* LOAF KUBYZ: each drum apart for the USB stems: [PV_SNARE], [PV_HAT], [PV_CLAP], n samples each, PERC_SPLIT_Q to
+ * 1.0, written by perc_render when set (zeroed first; under VINYL the drums' own time, not the vinyl's). NULL: none.
+ * The room is what the sum has beyond the three */
+#define PERC_SPLIT_Q 8192.0f
+extern int16_t *perc_split[3];
 void perc_speed(const float *sp);        /* LOAF BREAKER: the VINYL BREAK's, as kick_speed */
 /* main loop: one hit of the voice as the screen draws it, offline: px[i] the peak (0..height) of the ith of n columns
  * over its first ms milliseconds, at its level (not the volume) */

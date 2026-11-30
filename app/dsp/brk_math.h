@@ -22,9 +22,13 @@
  * RAM), not its 96 KB of RAM; elsewhere nothing */
 #if defined(__PI32V2__)
 #define BRK_POOL __attribute__((section(".pool")))
+#define BRK_CRAM __attribute__((section(".cache_ram")))   /* (LOAF KUBYZ: the data cache's ways as RAM, fm1.toml
+                                          * cache_ram_ways; RAM only after its test passed: brk_cram_ok) */
 #else
 #define BRK_POOL
+#define BRK_CRAM
 #endif
+extern int brk_cram_ok;                  /* (LOAF KUBYZ: the cache RAM tested and in use; 0: nothing in BRK_CRAM touched) */
 #ifdef BRK_ENGINE
 #define BRK_INL static inline __attribute__((always_inline))
 #else
@@ -32,20 +36,30 @@
 #endif
 
 BRK_INL float brk_clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
-BRK_INL float brk_absf(float v) { return v < 0.0f ? -v : v; }
+/* (kubyz12i: the sign bit cleared, no compare: on the FM-1 a float compare and its branch cost as much as a divide,
+ * ~7x a multiply, measured; the floats live in the general registers, so the mask is one AND) */
+BRK_INL float brk_absf(float v)
+{
+    union {
+        float f;
+        uint32_t u;
+    } x;
+    x.f = v;
+    x.u &= 0x7FFFFFFFu;
+    return x.f;
+}
 BRK_INL float brk_soft(float x) { return x / (1.0f + brk_absf(x)); }   /* a soft clip, never past 1 */
 
 /* sin(2*pi*t) for t in turns (any value): a 5th-order odd polynomial on a quarter wave, error < 2e-4 */
 BRK_INL float brk_sin_turns(float t)
 {
-    float x, x2;
+    float x, x2, a;
+    /* (kubyz12i: no compare: the FM-1's float compares cost a divide each, and this runs ~10 times a sample. sin of
+     * t turns = sin of r, r = 1/4 - |c|, c = t - 1/4 folded into -1/2 .. 1/2: the same curve, within 7.7e-7 of the old one: kubyz12i renders are not bit-exact with earlier builds) */
     t -= (float)(int32_t)t;              /* -1 < t < 1 */
-    if (t < 0.0f)
-        t += 1.0f;                       /* 0 <= t < 1 */
-    if (t > 0.75f)
-        t -= 1.0f;                       /* -0.25 .. 0.75 */
-    else if (t > 0.25f)
-        t = 0.5f - t;                    /* reflect into -0.25 .. 0.25 */
+    a = t + 1.25f;                       /* t - 1/4, lifted positive: 0.25 .. 2.25 */
+    a -= (float)(int32_t)a;              /* 0 <= a < 1 */
+    t = 0.25f - brk_absf(a - 0.5f);      /* -0.25 .. 0.25 */
     x = t * 6.28318531f;
     x2 = x * x;
     return x * (1.0f + x2 * (-0.16666667f + x2 * (0.00833333f - x2 * 0.00019841f)));

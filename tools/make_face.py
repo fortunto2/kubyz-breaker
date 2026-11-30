@@ -4,6 +4,7 @@
 picture, 16 greys packed two to a byte (high nibble first), 0 outside the circle (the label's colour there).
 
   tools/make_face.py art/loaf_breaker.webp app/face_data.h
+  tools/make_face.py art/kubyz_icon.png app/face_data.h 512 470 330   # KUBYZ BREAKER: the kubyz (CX CY R)
 """
 import sys
 from PIL import Image, ImageDraw, ImageOps
@@ -13,6 +14,9 @@ SIZE, CX, CY, R = 64, 640, 500, 300      # the label's picture; its square in th
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
+    global CX, CY, R                     # (KUBYZ BREAKER: the square's centre and half side as arguments 3-5)
+    if len(sys.argv) > 5:
+        CX, CY, R = (int(x) for x in sys.argv[3:6])
     im = Image.open(src).convert("L").crop((CX - R, CY - R, CX + R, CY + R)).resize((SIZE, SIZE), Image.LANCZOS)
     im = ImageOps.autocontrast(im, cutoff=1)
     m = Image.new("L", (SIZE, SIZE), 0)

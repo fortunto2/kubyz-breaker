@@ -219,7 +219,7 @@ static void intro_draw(uint32_t now)
         version_text(t);
         cv_text((240 - text_w(&FONT_T, t)) / 2, 2, &FONT_T, t, C_GRAY);
         cv_blit(0, 16);
-#if CH_LOGO                              /* LOAF BREAKER: its lettering */
+#if CH_LOGO && CH_TITLE_ART             /* LOAF BREAKER: its lettering */
         grey_draw(TITLE_RLE, sizeof TITLE_RLE, TITLE_PAL, TITLE_W, TITLE_H, (240 - TITLE_W) / 2, 114);
 #else
         cv_begin(240, 56, C_BLACK);
@@ -231,9 +231,9 @@ static void intro_draw(uint32_t now)
         text_cat(t, b ? b->name : "");
         cv_text((240 - text_w(&FONT_XS, t)) / 2, 2, &FONT_XS, t, C_GRAY);
         cv_text((240 - text_w(&FONT_T, "PRESS PLAY")) / 2, 20, &FONT_T, "PRESS PLAY", C_AMB);
-        cv_text((240 - text_w(&FONT_T, "BY FLEXOR - BASED ON CHOPPAH")) / 2, 36, &FONT_T,   /* (0.268, FLEXOR: his
+        cv_text((240 - text_w(&FONT_T, "FROM LOAF BREAKER BY FLEXOR")) / 2, 36, &FONT_T,   /* (0.268, FLEXOR: his
                                           * own firmware now, CHOPPAH credited) */
-                "BY FLEXOR - BASED ON CHOPPAH", C_DIM);
+                "FROM LOAF BREAKER BY FLEXOR", C_DIM);
         cv_blit(0, 190);
         ui.redraw = 0u;
     }

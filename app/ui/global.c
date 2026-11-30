@@ -1038,7 +1038,7 @@ static void draw_chaos(void)
     cv_begin(240, 52, C_BLACK);
     n = b ? (b->nslices < BRK_MAX_SLICES ? b->nslices : BRK_MAX_SLICES) : 0u;
     for (i = 0; i < n; i++) {
-        uint32_t r = b->roles[i];
+        uint32_t r = b->roles[i] & 0x0Fu;   /* (kubyz12m: bits 4-5 the vowel) */
         int32_t x0 = 2 + (int32_t)(i * 236u / n), x1 = 2 + (int32_t)((i + 1u) * 236u / n) - 2;
         const char *l = r & 1u << BRK_ROLE_KICK ? "K" : r & 1u << BRK_ROLE_SNARE ? "S" : r & 1u << BRK_ROLE_HAT ? "H" :
                         r & 1u << BRK_ROLE_PERC ? "P" : "";

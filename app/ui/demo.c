@@ -24,7 +24,7 @@ static struct {
     float env[16];                       /* BARS: each bar's bounce, 0..1 */
     uint16_t twinkle[NKEYS];             /* STARS: each key's light, ms left */
 } demo;
-static struct { float sx[DEMO_STARS], sy[DEMO_STARS], sz[DEMO_STARS]; } demo_sky PLAT_POOL;   /* STARS: where each
+static struct { float sx[DEMO_STARS], sy[DEMO_STARS], sz[DEMO_STARS]; } demo_sky;   /* STARS: where each
                                           * is (z: 1 far .. 0 here), set when the demo starts (the pool: RAM is short) */
 
 /* an Amen bar's hits, a 16th each: bit 0 the kick, 1 the snare, 2 the hat */

@@ -1,15 +1,20 @@
-# LOAF BREAKER's build settings (fm1-base's tools/build.py: ./build.sh). LOAF BREAKER is FLEXOR's fork of CHOPPAH
+# KUBYZ BREAKER (30 Nov 2026: LOAF KUBYZ under its own name and identity FM-1_8712, free in the hub's catalogue:
+# no id there is a prefix of it or starts with it). Was LOAF BREAKER's build settings (fm1-base's tools/build.py: ./build.sh). LOAF BREAKER is FLEXOR's fork of CHOPPAH
 # (Laurens Profittlich, https://github.com/profikid/fm1-break-choppah): its own name, files and identity, CHOPPAH credited
-name = "LOAF-BREAKER"          # the build's files: loaf-breaker.fwsc, loaf-breaker-X.Y.fwsc, loaf-breaker_host (CHOPPAH's: choppah)
-id_prefix = "FM-1_2623"        # package identity, its own (CHOPPAH's: FM-1_86): dev FM-1_262300, releases FM-1_2623XXYYZZ;
+name = "KUBYZ-BREAKER"          # the build's files: loaf-breaker.fwsc, loaf-breaker-X.Y.fwsc, loaf-breaker_host (CHOPPAH's: choppah)
+id_prefix = "FM-1_8712"        # package identity, its own (CHOPPAH's: FM-1_86): dev FM-1_262300, releases FM-1_2623XXYYZZ;
                                # free on the Firmware Hub's catalogue, 9 Nov 2026 (no identity there starts 2623)
-usb_manufacturer = "LOAF BREAKER"
-usb_product = "LOAF BREAKER FM-1"     # LOAF BREAKER: "FM-1" kept in the name, so the installer and the tools find the port by themselves
+usb_manufacturer = "KUBYZ BREAKER"
+usb_product = "KUBYZ BREAKER FM-1"     # LOAF BREAKER: "FM-1" kept in the name, so the installer and the tools find the port by themselves
 ble = false                    # GLOUPI BREAKS: no Bluetooth (CHOPPAH: true, Bluetooth MIDI, PRD A-71)
 ble_stack = "own"              # fm1-base's own stack: nothing of JieLi's, ~40 KB
 bt_audio = false               # GLOUPI BREAKS: no Bluetooth audio out (CHOPPAH: true, PRD A-72)
 usb_audio_in = true            # the FM-1 recordable over USB (PRD A-50)
 usb_audio_out = false
+cpu2 = true                    # kubyz12i: the second core renders the kick's synth (PRD E-8): the render was at 85-100 %
+cpu2_fallback = true           # a unit whose second core misreads RAM: one core until power-off, no restart loop
+cache_ram_ways = 2             # LOAF KUBYZ: 8 KiB for the stems' buffers and STEREO's line (st_v, wide)
+usb_audio_channels = 4        # LOAF KUBYZ: two stems beside the master: 3 BREAK, 4 DRUMS (8 missed the render deadline)
 mirror = true                  # LOAF BREAKER (0.9.43, FLEXOR): the screen and panel live on a computer over USB, the
                                # panel played from it (fm1-base's web/mirror: the site's mirror/; tools/fm1_mirror.py)
 backup = true                  # (LOAF BREAKER, 24 Nov 2026: everything saved over USB, the VST <-> FM-1 transfer; app.h APP_BACKUP_*)
@@ -26,15 +31,15 @@ o2 = ["dsp/*.c"]               # the engine, at -O2
 unity_opt = "z"                # the platform and the UI at -Oz (the engine stays -O2): smaller
 boot_pack = true               # the start-up's RAM images stored LZMA-packed: smaller
 # the site (tools/make_site.py)
-title = "LOAF BREAKER"         # the name people see (firmware.json; the site: tools/site_style.py)
+title = "KUBYZ BREAKER"         # the name people see (firmware.json; the site: tools/site_style.py)
 install_app = "site/install_app.js"   # confetti when the install is done
-tagline = "A hardcore and breakcore break chopper for the FM-1"
-repo = "https://github.com/FLEXOR-R/loaf-breaker"   # LOAF BREAKER (CHOPPAH: https://github.com/profikid/fm1-break-choppah)
+tagline = "A break chopper for the FM-1 on the Bashkir kubyz: long melodic pieces, rests and vowels"
+repo = "https://github.com/fortunto2/kubyz-breaker"   # LOAF BREAKER (CHOPPAH: https://github.com/profikid/fm1-break-choppah)
 licence = "MPL-2.0"
-credits = "Built on CHOPPAH by Laurens Profittlich, on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
+credits = "A fork of LOAF BREAKER by FLEXOR, built on CHOPPAH by Laurens Profittlich, on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 # firmware.json (required by fm1-base for a --release build: the releases of loaf.yml)
-author = "FLEXOR (LOAF BREAKER), from CHOPPAH by Laurens Profittlich"
-description = "LOAF BREAKER is FLEXOR's CHOPPAH: a hardcore and breakcore break chopper for the M-VAVE FM-1 (hardcore, gabber, breakcore, terror, speedcore), kicks and drums only: its own breaks, a kick with its own menu, synth, DISTO, SCREAM and KICK LAB (a clean tail, its note, STACK layering), a snare, a hat and a clap, a 64-step sequencer with conditions, 64 patterns, tracks with built-up drops, a compressor, skins and a steady MIDI clock in over the TRS jack."
+author = "fortunto2 (KUBYZ BREAKER), from LOAF BREAKER by FLEXOR, from CHOPPAH by Laurens Profittlich"
+description = "KUBYZ BREAKER chops breaks played on the Bashkir kubyz (mouth harp) for the M-VAVE FM-1: long melodic pieces of the recording, rests and swaps that keep the vowel, so a phrase stays a phrase. 13 KUBYZ modes (RAVE to AMBIENT, DRIFT, WHOLE) on the main page's knobs, breaks tuned to the reed's C#, the kick's tail on G#1, stems over USB (master, break, drums). Everything of LOAF BREAKER besides: its kick synth, drums, 64-step sequencer, songs with drops."
 tags = ["drum-machine", "sampler"]
 install = "https://charlesvestal.github.io/fm1-base/install/"
-screenshot = "docs/img/loaf_breaker_card.png"
+screenshot = "docs/img/kubyz/card.png"   # (KUBYZ BREAKER: the icon, 480 x 480)

@@ -1,0 +1,18 @@
+{
+ "tempo": 120.0,
+ "target": "C# -10c",
+ "shift_st": {
+  "kubiz-tatar-004.wav": 5.25,
+  "yakut-002.wav": -3.95,
+  "kubiz-tatar-009x2.wav": -2.96,
+  "polyrhythm_112bpm_2bars.wav": -1.19,
+  "yakut-003.wav": 0.03,
+  "kubiz-tatar-013x2.wav": -2.3,
+  "percussion_only_104bpm_2bars.wav": -2.48,
+  "kubiz-tatar-010.wav": -4.32,
+  "kubiz-tatar-015x2.wav": -2.45,
+  "talking_kit_100bpm_2bars.wav": -3.15,
+  "kubiz-tatar-001.wav": 0.21,
+  "kubiz-tatar-005.wav": -1.13
+ }
+}

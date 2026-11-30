@@ -788,7 +788,7 @@ static void pattern_pick(int32_t d)      /* PRESETS: the next or previous patter
         pat_apply();
         set_dirty = 1u;
     }
-    say_int(playing_now() ? "NEXT PATTERN" : "PATTERN", want + 1, "");
+    say_pat(playing_now() ? "NEXT PATTERN" : "PATTERN", (uint32_t)want);
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 static int8_t lit_head = -1;             /* (0.9.57: the step playing on a lane's page, 0..15, -1 none: leds() shows it

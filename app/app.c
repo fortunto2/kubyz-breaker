@@ -45,9 +45,12 @@ extern uint32_t lb_bank_len;
 #endif
 #if CH_LOGO
 #include "splash_data.h"            /* LOAF BREAKER: the splash and the title (tools/make_egg.py) */
+#if CH_TITLE_ART
 #include "title_data.h"
-#include "face_data.h"              /* LOAF BREAKER (0.9.30): the face on VINYL BREAK's record (tools/make_face.py) */
 #endif
+#endif
+#include "face_data.h"              /* LOAF BREAKER (0.9.30): the face on VINYL BREAK's record (tools/make_face.py;
+                                          * KUBYZ BREAKER: kept without the LOAF splash, CH_LOGO 0) */
 
 /* ------------------------------------------------------------------ settings --- */
 #define SET_MAGIC 0x37504843u            /* "CHP7" (the soundboard gone, the drums and patterns in): another magic
@@ -490,7 +493,10 @@ typedef struct {
     uint8_t slab[10][SNL_N];             /* the SNARE LAB (28 Nov 2026, FLEXOR): each snare memory's (SNARE 1-10), perc.h
                                           * SNL_*, 0 none of it (snl_of) */
     uint8_t sl_style;                    /* its MAKE's STYLE (SNL_STYLE_N) */
-    uint8_t rsv[26];
+    uint8_t kz[5];                       /* kubyz12m: HOME › GENERATOR › KUBYZ: SPAN, LENGTH, SPACE, VOWEL (brk_kubyz;
+                                          * kubyz12o: [4] the MODE picked, KZ_MODE;
+                                          * 0s, an older save: off) */
+    uint8_t rsv[21];
 } set2_t;
 static set2_t set2;
 _Static_assert(sizeof(set2.slab) / sizeof(set2.slab[0]) == PERC_MEMS, "a SNARE LAB a snare memory");
@@ -524,15 +530,20 @@ static void spk_poll(void)
 #if LB_BIG
     want = 0;                            /* (the VST: no speaker) */
 #endif
-    if (want == (int)app_spk_cut)
+    static int full_on;                  /* (LOAF KUBYZ: plat_usb_audio_full as last set) */
+    int full = want || usb_pc();         /* (LOAF KUBYZ: a computer there: the recording at full level, MASTER for the
+                                          * speaker and the headphones alone; it followed MASTER, a take quieter or
+                                          * louder with the knob, 29 Nov 2026) */
+    if (want == (int)app_spk_cut && full == full_on)
         return;
-    if (want) {
-        app_spk_cut = 1u;
-        plat_usb_audio_full(1);
-    } else {
-        plat_usb_audio_full(0);
-        app_spk_cut = 0u;
+    if (want && !app_spk_cut)
+        app_spk_cut = 1u;                /* (cut before full) */
+    if (full != full_on) {
+        plat_usb_audio_full(full);
+        full_on = full;
     }
+    if (!want && app_spk_cut)
+        app_spk_cut = 0u;                /* (full off before the cut ends: done above) */
 }
 static uint32_t oh_dec(void) { return set2.ohd ? (set2.ohd - 1u > 100u ? 100u : set2.ohd - 1u) : 68u; }
 static uint32_t oh_lvl(void) { return set2.ohl ? (set2.ohl - 1u > 100u ? 100u : set2.ohl - 1u) : 92u; }
@@ -662,6 +673,8 @@ static void chaos_push(void)             /* (HOME › CHAOS to the engine: brk.h
                   (uint32_t)kx2.chaos[3] << 24);
     brk_chaos2((uint32_t)(set2.ch[0] & 7u) | (uint32_t)(set2.ch[1] & 3u) << 3 | (uint32_t)(set2.ch[2] & 3u) << 5 |
                (uint32_t)(set2.ch[3] & 3u) << 7 | (uint32_t)(set2.ch[4] >> 1 & 1u) << 9);   /* (0.9.95: CHAOS+) */
+    brk_kubyz((uint32_t)(set2.kz[0] > 100u ? 0u : set2.kz[0]) | (uint32_t)(set2.kz[1] & 3u) << 8 |
+              (uint32_t)(set2.kz[2] > 100u ? 0u : set2.kz[2]) << 16 | (uint32_t)(set2.kz[3] > 100u ? 0u : set2.kz[3]) << 24);   /* (kubyz12m) */
 }
 #define SP_TAG 0x5Bu                     /* (0.9.71's release: one split for all) */
 #define SP_TAG2 0x5Cu                    /* (each break its own: kx2.sp) */
@@ -1077,6 +1090,7 @@ static void settings_defaults(void)
     }
     set.duck_att = 19u;                  /* (LOAF BREAKER: DUCK ~0.3 ms in, ~75 ms back; COMP 4:1, ~3 ms, ~150 ms) */
     set.duck_rel = 36u;
+    set.duck = 30u;                      /* (KUBYZ: the break dips ~3 dB under each kick by default; MASTER K3) */
     set.comp_ratio = 3u;
     set.comp_att = 59u;
     set.comp_rel = 55u;
@@ -1916,7 +1930,7 @@ static volatile float comp_gr;           /* LOAF BREAKER: COMP's reduction now, 
  * ~200 Hz), mids, highs (over ~2.5 kHz) and peak, 0..255, for HOME's CDJ view (cdj.c); a ring, scope_w the columns
  * written so far */
 #define SCOPE_N 480u                     /* (LOAF BREAKER: two bars, for WAVE ZOOM's widest) */
-static uint8_t scope[SCOPE_N][4] PLAT_POOL;   /* (in the pool since 0.9.43: the RAM for the screen mirror) */
+static uint8_t scope[SCOPE_N][4];      /* (LOAF KUBYZ: in RAM again, the pool for FM1B_UAC_DEEP) */   /* (in the pool since 0.9.43: the RAM for the screen mirror) */
 static volatile uint8_t scope_on = 1u;   /* (LOAF BREAKER, 0.226: the main loop's: the CDJ view on screen; else the
                                           * render spares the scope's work) */
 static volatile uint32_t scope_w;
@@ -2161,7 +2175,7 @@ static int16_t pcm_a[CH_PCM_MAX] PLAT_POOL;
                                           * in RAM for the pool; 0.55 s in 0.9.71-0.9.98, 0.70 s before) */
 #endif
 static int16_t dub_line[CH_DUB_LEN] PLAT_POOL;
-static int16_t ovl_line[2u * OVL_LINE] PLAT_POOL;   /* the overlays' JET (1 KB; 4 KB with WOBBLE until 0.9.57) */
+static int16_t ovl_line[2u * OVL_LINE];   /* the overlays' JET (1 KB; 4 KB with WOBBLE until 0.9.57) */
 static brk_break_t brk0;
 static brk_break_t brk_cur[2];           /* the bank's break playing (pcm_a holds it), and the next one's: the render
                                           * keeps its own while the next is written */
@@ -2169,13 +2183,18 @@ static uint32_t n_synth;                 /* 0; 1 in a build with no bank: a synt
 static uint32_t n_breaks;                /* then the bank's valid slots */
 static int32_t brk_next = -1;            /* a break chosen, waiting for the next bar (break_ask), or -1 */
 static uint8_t wave_px[240];             /* the waveform's height per column, for the screen */
-static uint8_t wave_b[240][4] PLAT_POOL; /* (0.9.70, FLEXOR: the strip's colours) each column's height by its level as
+static uint8_t wave_b[240][4];          /* (LOAF KUBYZ: out of the pool, for FM1B_UAC_DEEP) */ /* (0.9.70, FLEXOR: the strip's colours) each column's height by its level as
                                           * heard (0..20) and its lows, mids, highs (0..255, against the break's loudest) */
 #define BLK_N 16u                        /* the slicer view's blocks: one per white key */
 #define BLK_W 26u                        /* columns of waveform in a block */
 static uint8_t blk_px[BLK_N][BLK_W];     /* each slice's waveform, 0..19 */
 static uint8_t blk_n;                    /* blocks with a slice behind them */
 static volatile uint8_t muted;
+/* kubyz12l: SAVE's flash write stalls the render; whatever the output rings hold then repeats (a buzz, a click).
+ * hush 1 fades everything out (master and stems) over two blocks; hush_quiet counts the blocks rendered silent
+ * since, so SAVE writes once the rings carry only zeros, then fades back in */
+static volatile uint8_t hush, hush_quiet;
+static float hush_g = 1.0f;
 /* LOAF BREAKER (0.9.79, FLEXOR: "contrôler les touches du clavier et les knobs du VST avec la machine ... les touches
  * actionnées visibles ... sur la machine (rétroéclairage) ... le mode contrôleur avec toutes les optimisations
  * possibles"): CONTROLLER, the FM-1 as the VST's hands over USB, channel 16 both ways (short messages: a DAW routes
@@ -2590,6 +2609,10 @@ static int16_t rum_line[4096] PLAT_POOL;   /* LOAF BREAKER: the kick's RUMBLE, i
 void app_init(void)
 {
     int fresh = 0;                       /* (0.9.33: no settings saved: a new FM-1) */
+#if FM1B_CPU2
+    (void)plat_cpu2_set(1);              /* (kubyz12i: the second core for the kick's synth, PRD E-8; fm1.toml
+                                          * cpu2_fallback: a unit whose second core misreads goes on with one) */
+#endif
     keq_flat = 0u;                       /* (0.9.57: the KICK EQ on at every start, FLEXOR) */
     kick_rumble_buf(rum_line, 4096u);
     brk_init();
@@ -2786,6 +2809,57 @@ static void midi_ohat(void);
  * simulator keeps plat_ms in its own time) */
 static volatile uint32_t clkq_due[CLKQ]; /* clock out: when each tick is due (plat_ms); the render writes them */
 static volatile uint32_t clkq_w, clkq_r; /* and the 1 kHz tick sends them */
+/* kubyz12e/f: what a recorder needs, each due as its sample plays (as the clock ticks): the drums as GM notes on
+ * channel 15 (36 kick, 38 snare, 42 hat, 46 open, 39 clap; their note off 20 ms later), and on every bar's downbeat
+ * its number (CC 104 ch 16) and a stamp, SysEx F0 7D 43 48 30 bar(2) sample(5) F7: the render's sample count at the
+ * downbeat (since power-on, mod 2^32), the FM-1's own clock, so a recorder places everything on the audio's samples
+ * with no drift; a pattern, break or drop that comes in on that downbeat goes with it (PC, CC 103, CC 102 ch 16). */
+#ifndef KUBYZ_AUTO_SAVE
+#define KUBYZ_AUTO_SAVE 0              /* kubyz12h: no AUTO SAVE (the author: "no auto save"); SAVE by hand */
+#endif
+#define DNQ 128u
+static volatile uint32_t dnq_due[DNQ], dnq_pkt[DNQ];
+static volatile uint8_t dnq_off[DNQ];   /* a note's number for its note off, 0 none */
+static volatile uint32_t dnq_w, dnq_r;
+static volatile uint8_t mk_pc_due;   /* the main loop: a pattern / break in from the next downbeat */
+static uint32_t smp_base;               /* the render's samples since power-on, at this block's start */
+static uint32_t rk_bar;                 /* the downbeats since PLAY (the stamp's bar) */
+static uint32_t rk_smp;                 /* kubyz12g: the last downbeat's sample, for the drum notes' place in it */
+static const brk_break_t *rk_brk;       /* kubyz12h: the break the last CC 103 named */
+/* kubyz12g: a drum note's place in its bar, 1..96 (1/96 bar, a 1/24 quarter), sent as its velocity: USB MIDI
+ * arrives in bursts when the main loop stalls (9..53 ms off on 00.21.56), so Catch reads the place, not the time.
+ * A note just before this block's downbeat counts back from it (high ticks: the bar before). */
+static uint32_t rk_tick(uint32_t smp)
+{
+    float bl = (float)BRK_SR * 240.0f / brk_get_tempo();
+    int32_t d = (int32_t)(smp - rk_smp);
+    int32_t t;
+    if (d < 0)
+        d += (int32_t)bl;
+    t = (int32_t)((float)d * 96.0f / bl + 0.5f);
+    if (t > 95)
+        t = 95;
+    if (t < 0)
+        t = 0;
+    return (uint32_t)t + 1u;
+}
+static void tq_push(uint32_t due, uint32_t pkt, uint8_t off)
+{
+    if (dnq_w - dnq_r < DNQ) {
+        dnq_due[dnq_w % DNQ] = due;
+        dnq_pkt[dnq_w % DNQ] = pkt;
+        dnq_off[dnq_w % DNQ] = off;
+        dnq_w++;
+    }
+}
+static void tq_stamp(uint32_t due, uint32_t bar, uint32_t smp)   /* the downbeat's SysEx, four packets */
+{
+    tq_push(due, 0x04u | 0xF0u << 8 | 0x7Du << 16 | 0x43u << 24, 0u);
+    tq_push(due, 0x04u | 0x48u << 8 | 0x30u << 16 | (bar & 0x7Fu) << 24, 0u);
+    tq_push(due, 0x04u | (bar >> 7 & 0x7Fu) << 8 | (smp & 0x7Fu) << 16 | (smp >> 7 & 0x7Fu) << 24, 0u);
+    tq_push(due, 0x07u | (smp >> 14 & 0x7Fu) << 8 | (smp >> 21 & 0x7Fu) << 16 | (smp >> 28 & 0x0Fu) << 24, 0u);
+    tq_push(due, 0x05u | 0xF7u << 8, 0u);
+}
 static volatile uint32_t sync_n16, sync_ms, sync_c;   /* clock in: the outside 16th begun, when, and a count */
 static uint32_t sync_seen;
 #define EXT_FIT 96u                      /* GLOUPI BREAKS: the ticks the tempo is fitted over, four beats */
@@ -2923,6 +2997,39 @@ void app_loop(void)
             brk_play(0);
         }
     }
+    /* KUBYZ: markers for a recorder (FM1 Catch). With CLOCK OUT on, over USB only: the pattern playing as a program
+     * change on channel 16 (0..63; again at every start), a drop as CC 102 on channel 16 (its count, mod 128), the break
+     * playing as CC 103 on channel 16 (its index; again at every start, kubyz12); CC 104 every bar, CC 105 the kick
+     * memory, CC 106 the slice sounding (+1, 0 none), CC 107 each break loop's start (kubyz12b). The
+     * CONTROLLER protocol uses channel 16 notes and CCs 16.. and 127, never these. */
+    {
+        /* (kubyz12f: the downbeat and its stamp, the pattern, the break and the drop go out from the render, on
+         * their samples; here only what has no sample of its own: the loop, the slice, the kick memory) */
+        static int32_t mk_step = -1, mk_slice = -2;
+        static uint8_t mk_kick = 0xFFu, mk_loop;
+        if (!playing_now()) {
+            mk_step = -1;
+            mk_slice = -2;
+            mk_kick = 0xFFu;
+            mk_loop = 0u;
+        } else if (set.clk_out && !ctl_on && plat_midi_out_room(TO_USB) >= 2u) {
+            brk_status_t bs;
+            brk_status(&bs);
+            if (bs.step >= 0 && bs.step != mk_step && bs.step % 32 == 0) {   /* (kubyz12b: the break's loop
+                                          * begins (32 steps, two bars): CC 107, its count mod 128) */
+                mk_step = bs.step;
+                plat_midi_send(0x0Bu | 0xBFu << 8 | 107u << 16 | (uint32_t)(mk_loop++ & 0x7Fu) << 24, TO_USB);
+            } else if (bs.slice != mk_slice) {   /* (kubyz12b: the slice sounding: CC 106, slice + 1, 0 none: a
+                                          * recorder draws the chops) */
+                mk_slice = bs.slice;
+                mk_step = bs.step;
+                plat_midi_send(0x0Bu | 0xBFu << 8 | 106u << 16 | (uint32_t)((mk_slice + 1) & 0x7F) << 24, TO_USB);
+            } else if ((uint8_t)(set.kslot % KICK_MEMS) != mk_kick) {   /* (kubyz12b: the kick memory: CC 105) */
+                mk_kick = (uint8_t)(set.kslot % KICK_MEMS);
+                plat_midi_send(0x0Bu | 0xBFu << 8 | 105u << 16 | (uint32_t)mk_kick << 24, TO_USB);
+            }
+        }
+    }
 }
 
 /* 1 kHz: the clock ticks the render marked, each sent at its moment */
@@ -2932,6 +3039,29 @@ void app_tick(void)
     while (clkq_r != clkq_w && (int32_t)(now - clkq_due[clkq_r % CLKQ]) >= 0) {
         plat_midi_send(PKT_RT(0xF8u), midi_dest());
         clkq_r++;
+    }
+    {                                    /* kubyz12e: the drum notes due (on, and 20 ms later off) */
+        static uint8_t off_n[8];
+        static uint32_t off_at[8];
+        uint32_t i;
+        for (i = 0; i < 8u; i++)
+            if (off_n[i] && (int32_t)(now - off_at[i]) >= 0 && plat_midi_out_room(TO_USB) >= 2u) {
+                plat_midi_send(0x08u | 0x8Eu << 8 | (uint32_t)off_n[i] << 16, TO_USB);
+                off_n[i] = 0u;
+            }
+        while (dnq_r != dnq_w && (int32_t)(now - dnq_due[dnq_r % DNQ]) >= 0 && plat_midi_out_room(TO_USB) >= 2u) {
+            uint8_t n = dnq_off[dnq_r % DNQ];
+            plat_midi_send(dnq_pkt[dnq_r % DNQ], TO_USB);
+            if (n) {
+                for (i = 0; i < 8u && off_n[i]; i++)
+                    ;
+                if (i < 8u) {
+                    off_n[i] = n;
+                    off_at[i] = now + 20u;
+                }
+            }
+            dnq_r++;
+        }
     }
 }
 
@@ -2949,8 +3079,132 @@ static float meter(const float *x, uint32_t n, float last)
     return pk > last ? pk : last;
 }
 
+/* LOAF KUBYZ: the stems on the USB audio input's channels 3..4 (fm1.toml usb_audio_channels = 4): 3 BREAK (the break
+ * and what the keys played of it), 4 DRUMS (kick, snare, hat, clap, their room). Each dry as it goes into the mix chain
+ * (after its fader, DUCK, KILL BREAK, the build and the GAP; before the DJ filter, the effects, COMP and the limiter),
+ * at a fixed level whatever MASTER is (ST_LEVEL), clipped at 0 dBFS. Only while a computer records (plat_usb_ch).
+ * (Eight channels, each drum apart, cost the render its deadline: a block missed ~200 times a minute, 29 Nov 2026) */
+#if FM1B_UAC_CH > 2
+static int st_on;                        /* (this block's stems wanted) */
+#define ST_LEVEL 0.25f                   /* (1.0 in the render = -12 dBFS: the break alone peaks over 1.0 before the
+                                          * chain's limiter, a gabber kick more: measured in the host, 29 Nov 2026) */
+static inline int16_t st_s16(float x)
+{
+    x *= 32767.0f * ST_LEVEL;
+    return (int16_t)(x > 32767.0f ? 32767 : x < -32767.0f ? -32767 : (int32_t)x);
+}
+static void stems_out(uint32_t off, uint32_t m, const float *kick, const float *perc, const float *brk, int kick_dry,
+                      float h0, float hd)
+{
+    uint32_t i = 0u;
+    while (i < m) {
+        uint32_t run = 0u, j;
+        int16_t *p = plat_usb_ch(off + i, &run);
+        if (!p || !run)
+            return;
+        for (j = 0; j < run && i < m; j++, i++, p += PLAT_USB_CH_STRIDE) {
+            float h = h0 + hd * (float)(i + 1u);   /* (kubyz12l: SAVE's fade) */
+            p[0] = st_s16(brk[i] * h);
+            p[1] = st_s16((kick_dry ? kick[i] + perc[i] : kick[i]) * h);   /* (the kick's buffer holds the drums, unless apart) */
+        }
+    }
+}
+#endif
+
+/* LOAF KUBYZ: STEREO: the mix made wide in its side alone, so it folds back to the same mono: side = the mix less
+ * itself 7 ms later, high-passed at ~300 Hz (the kick and the bass stay in the middle), WIDE_G of it */
+#define WIDE_D 309u                      /* (7 ms) */
+#define WIDE_G 0.35f
+static void wide(float *l, float *r, uint32_t m)
+{
+    static int16_t ring[WIDE_D] BRK_CRAM;   /* (4096 to 1.0) */
+    static float hp;
+    static uint32_t w;
+    uint32_t i;
+    if (!brk_cram_ok)
+        return;
+    for (i = 0; i < m; i++) {
+        float x = 0.5f * (l[i] + r[i]), s = x - (float)ring[w] * (1.0f / 4096.0f);
+        ring[w] = (int16_t)brk_clampf(x * 4096.0f, -32767.0f, 32767.0f);
+        w = w + 1u < WIDE_D ? w + 1u : 0u;
+        hp += (s - hp) * 0.0418f;        /* (one pole at ~300 Hz: what is under it, taken out) */
+        s = (s - hp) * WIDE_G;
+        l[i] += s;
+        r[i] -= s;
+    }
+}
+
+/* kubyz12i: the render's cost by its place in the bar (ED_X 9 reads and clears): for each 16th, the worst block's
+ * microseconds, whole and by stage (the break, the kick, the perc, the drum mix, the FX chain, the overlays, the rest), and how many blocks
+ * went over 80 % of the half's time. The crackle is the render late at the same 16th each bar: this says what costs */
+#define PROF_ST 12u
+#ifndef PROF_STAGES
+#define PROF_STAGES 0
+#endif
+static uint16_t prof_max[16][PROF_ST];
+static uint16_t prof_over[16];
+static uint32_t prof_blocks, prof_us, prof_cpu;   /* (the sums: the app's render, the whole half's load %) */
+static uint8_t prof_cmax[16];
+static uint32_t prof_read(uint8_t *o)
+{
+    uint32_t k = 0u, s, j;
+    o[k++] = 9u;
+    o[k++] = (uint8_t)prof_blocks;
+    o[k++] = (uint8_t)(prof_blocks >> 8);
+    for (s = 0; s < 16u; s++) {
+        for (j = 0; j < PROF_ST; j++) {
+            o[k++] = (uint8_t)prof_max[s][j];
+            o[k++] = (uint8_t)(prof_max[s][j] >> 8);
+            prof_max[s][j] = 0u;
+        }
+        o[k++] = (uint8_t)prof_over[s];
+        o[k++] = (uint8_t)(prof_over[s] >> 8);
+        prof_over[s] = 0u;
+        o[k++] = prof_cmax[s];
+        prof_cmax[s] = 0u;
+    }
+    s = prof_blocks ? prof_us / prof_blocks : 0u;
+    o[k++] = (uint8_t)s;
+    o[k++] = (uint8_t)(s >> 8);
+    o[k++] = (uint8_t)(prof_blocks ? prof_cpu / prof_blocks : 0u);
+    prof_blocks = prof_us = prof_cpu = 0u;
+    {
+        uint32_t q;
+        {
+            extern uint32_t brk_fx_types(void);
+            uint32_t ty = brk_fx_types();
+            for (q = 0; q < 4u; q++)
+                o[k++] = (uint8_t)(ty >> (8u * q));
+            o[k++] = (uint8_t)brk_fx_shed();
+        }
+#if FM1B_CPU2
+        o[k++] = (uint8_t)plat_cpu2_on();
+        o[k++] = (uint8_t)plat_cpu2_gave_up();
+        o[k++] = (uint8_t)plat_cpu2_bad();
+#endif
+    }
+    return k;
+}
+
+/* kubyz12i: the kick's synth on the second core while the first renders the other drums (PRD E-8). It was a third
+ * of the block (1.7 ms of 5.8 on P25 at 140), and the snare steps took the render over its time: the crackle. The
+ * kick's own state is the job's alone while it runs (the main loop waits behind the render, the tick only counts
+ * hits); its hits copied in, so the render may shift its own list */
+static struct {
+    float *out;
+    uint32_t m, nk;
+    uint16_t at[8];
+} kj;
+static void kick_job(uint32_t a)
+{
+    (void)a;
+    kick_render(kj.out, kj.m, kj.at, kj.nk);
+}
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
+    if (!brk_cram_ok)                    /* (LOAF KUBYZ: the cache RAM, tested at the start: the room, STEREO, the stems) */
+        brk_cram_ok = plat_cache_ram()->status == PLAT_CR_OK;
     if (app_spk_cut) {                   /* (0.9.98: the speaker cut, the render at full level for USB: MASTER here) */
         uint32_t mp = plat_master();
         master_q12 = mp * mp >> 12;
@@ -2977,6 +3231,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                  brk_exp2f(-(float)max_out_db() * 0.16610f);   /* (LOAF BREAKER: MAX OUT's headroom) */
     brk_status_t st;
     uint32_t t0 = plat_ms(), done = 0u, total = n;
+    const uint32_t smp0 = smp_base;     /* (kubyz12f: this block's first sample, for the downbeat stamps) */
+    smp_base += n;
     if (ctl_on) {                        /* (0.9.79: CONTROLLER: the VST sounds, the FM-1 computes nothing) */
         for (done = 0u; done < 2u * n; done++)
             lr[done] = 0;
@@ -2993,8 +3249,19 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         uint32_t m = n < APP_BLOCK ? n : APP_BLOCK, i, ngev = 0u;
         uint16_t gev_at[4];              /* (the GAP: where it begins or ends in this block) */
         uint8_t gev_v[4], gap_was = gap_now;
+        float h0 = hush_g, h1 = hush ? h0 - 0.5f : h0 + 0.5f, hd;   /* (kubyz12l: SAVE's fade, this block) */
+        uint32_t pt[8], pk[2], pw[4] = {0u, 0u, 0u, 0u};   /* (pk: the kick synth done, its EQ done) */                  /* (kubyz12i: the stages' start times, prof_max) */
+        h1 = h1 < 0.0f ? 0.0f : h1 > 1.0f ? 1.0f : h1;
+        hd = (h1 - h0) / (float)m;
+        hush_g = h1;
+        if (h0 + h1 == 0.0f)
+            hush_quiet = (uint8_t)(hush_quiet < 255u ? hush_quiet + 1u : 255u);
+        else
+            hush_quiet = 0u;
+        pt[0] = plat_ticks24();
         brk_sends(echo, verb);           /* the slices' throws into the delay and the reverb */
         brk_render(mono, m);
+        pt[1] = plat_ticks24();
         brk_status(&st);
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
@@ -3074,6 +3341,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             float kpm[8];                /* (crossbreed: each kick's note, a factor) */
             uint8_t idx[8], who[8];
             uint32_t k, ne = brk_step_events(off, idx, 8u), nk = 0u, np = 0u;
+            int k2 = 0;                  /* (kubyz12i: the kick on the second core this block) */
             static int32_t kr_next = -1;     /* (the KICK ROLL's next hit, samples from this block's start; -1:
                                           * waiting for a step) */
             static uint8_t kr_seen;
@@ -3106,6 +3374,24 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 uint32_t s = idx[k] & 15u;   /* the step's place in the bar (idx: in four bars, the kick's) */
                 if (!idx[k])
                     pat_cycle++;
+                if (s == 0u && set.clk_out && !ctl_on) {   /* kubyz12f: the downbeat, stamped with its sample */
+                    uint32_t due = t0 + (uint32_t)((float)(done - m + total + off[k]) * MS_PER_SAMPLE + 0.5f);
+                    tq_push(due, 0x0Bu | 0xBFu << 8 | 104u << 16 | (rk_bar & 0x7Fu) << 24, 0u);
+                    tq_stamp(due, rk_bar, smp0 + done - m + off[k]);
+                    rk_smp = smp0 + done - m + off[k];
+                    if (!rk_bar || mk_pc_due) {
+                        tq_push(due, 0x0Cu | 0xCFu << 8 | (pat_cur() & 0x7Fu) << 16, 0u);
+                        mk_pc_due = 0u;
+                    }
+                    rk_bar++;
+                }
+                if (set.clk_out && !ctl_on && brk_get_break() != rk_brk) {   /* kubyz12h: the break on the step it
+                                          * took over at (a swap waits for the old one's fade and its decode, and can
+                                          * miss the downbeat: 00.36.25 heard BASHKIR 134 a bar before its marker) */
+                    rk_brk = brk_get_break();
+                    tq_push(t0 + (uint32_t)((float)(done - m + total + off[k]) * MS_PER_SAMPLE + 0.5f),
+                            0x0Bu | 0xBFu << 8 | 103u << 16 | (uint32_t)(set.brk & 0x7Fu) << 24, 0u);
+                }
                 if (build_wait && s == 0u && build_bars) {   /* the build asked for: from this bar's first step */
                     build_wait = 0u;
                     b_on = 1u;
@@ -3131,6 +3417,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                     drum_now[dd][bb] = drum_next[dd][bb];
                         drum_next_ok = 0u;
                         drop_n++;
+                        if (set.clk_out && !ctl_on)   /* kubyz12f: the drop on its downbeat */
+                            tq_push(t0 + (uint32_t)((float)(done - m + total + off[k]) * MS_PER_SAMPLE + 0.5f),
+                                    0x0Bu | 0xBFu << 8 | 102u << 16 | (uint32_t)(drop_n & 0x7Fu) << 24, 0u);
                         crash = drop_gain;
                     } else if (build_len) {
                         uint32_t q4 = b_steps * 4u / build_len, div = q4 < 1u ? 4u : q4 < 2u ? 2u : 1u, q;
@@ -3222,8 +3511,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
             {                            /* LOAF BREAKER: the HITS due in this block, in with the steps' (in order) */
                 uint32_t q = 0u, a, b;
-                if (!st.playing)
+                if (!st.playing) {
                     hq_n = 0u;
+                    rk_bar = 0u;         /* (kubyz12f: bar 0 again at the next PLAY) */
+                    rk_brk = 0;          /* (kubyz12h: and its break named again) */
+                }
                 while (q < hq_n) {
                     if (hq[q].at < (int32_t)m) {
                         if (hq[q].kick && nk < 8u) {
@@ -3280,6 +3572,23 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                     nk = 0u;             /* (0.9.57, FLEXOR: KIL quiets the triplets too, the ARP's KICK TRI as well;
                                           * a roll pad's KICK ROLL still plays) */
             }
+            if (set.clk_out && st.playing && !ctl_on) {   /* kubyz12e: this block's drums as notes, due as they play */
+                uint32_t q, base = t0;
+                float at0 = (float)(done - m + total) * MS_PER_SAMPLE;
+                for (q = 0; q < nk; q++)
+                    tq_push(base + (uint32_t)(at0 + (float)ka[q] * MS_PER_SAMPLE + 0.5f),
+                            0x09u | 0x9Eu << 8 | 36u << 16 | rk_tick(smp0 + done - m + ka[q]) << 24, 36u);
+                for (q = 0; q < np; q++) {
+                    static const uint8_t GM[3] = {38u, 42u, 39u};
+                    uint32_t v;
+                    for (v = 0; v < 3u; v++)
+                        if (who[q] >> v & 1u) {
+                            uint8_t nn = v == 1u && who[q] >> PV_STAB & 1u ? 46u : GM[v];
+                            tq_push(base + (uint32_t)(at0 + (float)pa[q] * MS_PER_SAMPLE + 0.5f),
+                                    0x09u | 0x9Eu << 8 | (uint32_t)nn << 16 | rk_tick(smp0 + done - m + pa[q]) << 24, nn);
+                        }
+                }
+            }
             int vs = vin && (tape0 < 1.0f || st.tape < 1.0f);
             if (vs)
                 for (i = 0; i < m; i++)  /* (the engine's ramp, this block's end; between, straight) */
@@ -3333,7 +3642,57 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             kick_hit_n += nk;
             kick_pitches(kpm);
             kick_set_beat((float)BRK_SR * 60.0f / brk_get_tempo());   /* (TEST: the REVERSE BASS's beat) */
-            kick_render(kick, m, ka, nk);
+            {                            /* (KUBYZ: a MIDI/pad kick plays at the block's start: DUCK keys on it too) */
+                int live = kick_hit_due();
+                uint32_t q;
+                for (q = 0; q < nk; q++)
+                    kj.at[q] = ka[q];
+                kj.out = kick;
+                kj.m = m;
+                kj.nk = nk;
+#if FM1B_CPU2
+                k2 = plat_cpu2_on() && plat_cpu2_run(kick_job, 0u);
+#endif
+                if (!k2)
+                    kick_job(0u);
+                if (live && nk < 8u) {   /* (no memmove on the device: by hand) */
+                    for (q = nk; q > 0u; q--)
+                        ka[q] = ka[q - 1u];
+                    ka[0] = 0u;
+                    nk++;
+                }
+            }
+            if (drum_mute) {             /* (0.9.96: KDR KSN KHH KCP: the drums switched off quiet) */
+                uint32_t a, b = 0u;
+                for (a = 0; a < np; a++) {
+                    uint8_t wv = (uint8_t)(who[a] & ~drum_mute);
+                    if (!(wv & 1u << PV_HAT))    /* (0.9.97: the hat quiet, its OPEN mark with it) */
+                        wv &= (uint8_t)~(1u << PV_STAB);
+                    if ((who[a] = wv) != 0u) {
+                        pa[b] = pa[a];
+                        who[b++] = who[a];
+                    }
+                }
+                np = b;
+            }
+            perc_hit_n += np;
+#if FM1B_UAC_CH > 2
+            {                            /* (LOAF KUBYZ: the stems, only while recorded) */
+                uint32_t run = 0u;
+                st_on = plat_usb_ch(done - m, &run) != 0;
+            }
+#endif
+            perc_render(perc, m, pa, who, np);
+#if FM1B_CPU2
+            if (k2 && plat_cpu2_wait() < 0) {   /* (the second core given up: the job may have run in part, and
+                                          * kick_render moves the voices, so a rerun would play this block twice:
+                                          * the block goes out silent instead, once, before the fallback) */
+                uint32_t z;
+                for (z = 0; z < kj.m; z++)
+                    kick[z] = 0.0f;
+            }
+#endif
+            pt[2] = plat_ticks24();      /* (kubyz12i-r: after the wait, so "kick" holds the kick again) */
             {                            /* (TEST: the kick's scope: from its hit, 250 ms) */
                 static uint32_t ki = KSC_N;
                 uint32_t i0 = 0u, c;
@@ -3351,23 +3710,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                         kscope[c] = (int16_t)(v > 32000 ? 32000 : v < -32000 ? -32000 : v);
                 }
             }
+            pk[0] = plat_ticks24();
             brk_fx_kick_eq(kick, m);    /* LOAF BREAKER: HOME's KICK EQ */
+            pk[1] = plat_ticks24();
             brk_fx_kick(kick, m);        /* and its KICK FX */
-            if (drum_mute) {             /* (0.9.96: KDR KSN KHH KCP: the drums switched off quiet) */
-                uint32_t a, b = 0u;
-                for (a = 0; a < np; a++) {
-                    uint8_t wv = (uint8_t)(who[a] & ~drum_mute);
-                    if (!(wv & 1u << PV_HAT))    /* (0.9.97: the hat quiet, its OPEN mark with it) */
-                        wv &= (uint8_t)~(1u << PV_STAB);
-                    if ((who[a] = wv) != 0u) {
-                        pa[b] = pa[a];
-                        who[b++] = who[a];
-                    }
-                }
-                np = b;
-            }
-            perc_hit_n += np;
-            perc_render(perc, m, pa, who, np);
+            pt[3] = plat_ticks24();
             if (set.duck) {              /* LOAF BREAKER (crossbreed): DUCK: the break (and its throws; DRUMS: the
                                           * other drums too) pushed down at each kick, in its attack, back up over its
                                           * release (KNOB) */
@@ -3391,8 +3738,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                         echo[i] *= g;
                         verb[i] *= g;
                     }
-                    if (dp)
+                    if (dp) {
                         perc[i] *= g;
+                    }
                 }
             }
             brk_fx_drum_type(dft_kind());   /* (0.9.67: its kind) */
@@ -3405,8 +3753,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * quiet: a break asked during the build goes in then) */
             if (b_on && build_len) {     /* (the roll louder as it builds) */
                 float g = 0.35f + 0.65f * build_p;
-                for (i = 0; i < m; i++)
+                for (i = 0; i < m; i++) {
                     perc[i] *= g;
+                }
             }
             meter_kick = meter(kick, m, meter_kick);
             meter_perc = meter(perc, m, meter_perc);
@@ -3436,9 +3785,17 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         /* the break through the DJ filter, the drums joining it into the chain (or around it) */
         {
             const float *drums = kick_dry ? perc : kick;   /* (the kick apart: the snare and the hat alone here) */
+#if FM1B_UAC_CH > 2
+            pw[0] = plat_ticks24();
+            if (st_on)
+                stems_out(done - m, m, kick, perc, mono, kick_dry, h0, hd);
+            pw[1] = plat_ticks24();
+#endif
+            pt[4] = plat_ticks24();
             brk_fx_late_limit((uint32_t)kick_dry);   /* (0.9.31: then the limiter after the kick joins, brk_fx_add_dry) */
             brk_fx_process(mono, set.drums_chain ? drums : 0, echo, verb, set.drums_chain ? 0 : drums, l, r, m,
                            st.pads);
+            pt[5] = plat_ticks24();
         }
         {                                /* the overlays (ARP's white keys), on the whole mix: on the engine's beat while
                                           * playing, a clock of their own stopped */
@@ -3456,6 +3813,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 ovl_process(l, r, m, beat, spb, 0xFFFFu & ~(mb | mk));
             } else
                 ovl_process(l, r, m, beat, spb, 0xFFFFu);
+            pt[6] = plat_ticks24();
             if (!st.playing) {
                 beat += (float)m / spb;
                 if (beat >= 256.0f)
@@ -3505,6 +3863,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 }
             }
         }
+        pw[2] = plat_ticks24();
+        wide(l, r, m);                   /* (LOAF KUBYZ: STEREO) */
+        pw[3] = plat_ticks24();
         if (lr_test) {                   /* the left / right test: a low beep on the left, then a high one on the
                                           * right, twice (4 s), over everything else */
             static float ph;
@@ -3616,11 +3977,38 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 out_sound = 1u;
         }
         for (i = 0; i < m; i++) {
-            lr[2u * i] = (int32_t)(l[i] * gain);
-            lr[2u * i + 1u] = (int32_t)(r[i] * gain);
+            float g = gain * (h0 + hd * (float)(i + 1u));   /* (kubyz12l: SAVE's fade) */
+            lr[2u * i] = (int32_t)(l[i] * g);
+            lr[2u * i + 1u] = (int32_t)(r[i] * g);
         }
         lr += 2u * m;
         n -= m;
+        pt[7] = plat_ticks24();
+        if (st.playing && st.bar16 >= 0) {   /* (kubyz12i) */
+            uint32_t b = (uint32_t)st.bar16 & 15u, us = (pt[7] - pt[0]) / PLAT_TICKS_PER_US, j;
+            uint32_t cp = plat_cpu_pct();   /* (the whole half: USB audio's mix too, smoothed over ~16 blocks) */
+            prof_blocks++;
+            prof_us += us;
+            prof_cpu += cp;
+            if (cp > prof_cmax[b])
+                prof_cmax[b] = (uint8_t)(cp > 255u ? 255u : cp);
+            if (us * 10u > (uint32_t)m * 8000000u / BRK_SR)
+                prof_over[b]++;
+            if (us > prof_max[b][0]) {
+                prof_max[b][0] = (uint16_t)us;
+#if PROF_STAGES                          /* (kubyz12n: the stages' split off by default: the image's room; the worst
+                                          * block, over 80 % and the load stay. A profiling build: -DPROF_STAGES=1) */
+                for (j = 1u; j < 8u; j++)
+                    prof_max[b][j] = (uint16_t)((pt[j] - pt[j - 1u]) / PLAT_TICKS_PER_US);
+                prof_max[b][8] = (uint16_t)((pk[0] - pt[1]) / PLAT_TICKS_PER_US);
+                prof_max[b][9] = (uint16_t)((pk[1] - pk[0]) / PLAT_TICKS_PER_US);
+                prof_max[b][10] = (uint16_t)((pw[1] - pw[0]) / PLAT_TICKS_PER_US);
+                prof_max[b][11] = (uint16_t)((pw[3] - pw[2]) / PLAT_TICKS_PER_US);
+#else
+                (void)j;
+#endif
+            }
+        }
     }
 }
 
@@ -3634,6 +4022,7 @@ void app_panic(void)
 }
 
 /* ----------------------------------------------------------------------- UI --- */
+#include "pat_names.h"                   /* KUBYZ: PAT_NAME, from fm1-lab tools/fill_patterns.py --names */
 #include "ui/common.c"
 #include "ui/fx.c"
 #include "ui/pads.c"

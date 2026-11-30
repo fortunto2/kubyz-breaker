@@ -38,7 +38,7 @@ A port is a new implementation of those, plus whatever the new board's screen an
 `BRK_SR` (`app/dsp/brk.h`) is 44,100 Hz; the render is built around 256-frame blocks (5.8 ms each). A board with a
 different block size can call `app_render` in 256-frame pieces.
 
-### The 31 platform functions LOAF BREAKER calls (`base/include/plat.h`)
+### The platform functions LOAF BREAKER calls (`base/include/plat.h`)
 
 | Group | Functions | What they do |
 | --- | --- | --- |
@@ -48,6 +48,7 @@ different block size can call `app_render` in 256-frame pieces.
 | MIDI | `plat_midi_in`, `plat_midi_in_t24`, `plat_midi_send`, `plat_midi_ago` | USB-MIDI packets in (with their port and time stamp) and out; the time since the last one |
 | Storage | `plat_store_load`, `plat_store_save`, `plat_store_size`, `plat_store_head` | Numbered objects (`OBJ_*` in `app/app.h`) of at most 3,840 bytes: settings, patterns, steps, the KICK LAB… |
 | Status | `plat_cpu_pct`, `plat_battery` | The render's CPU share (SETUP's METER); the battery |
+| Second core (kubyz12i) | `plat_cpu2_set`, `plat_cpu2_on`, `plat_cpu2_run`, `plat_cpu2_wait` (+ `_gave_up`, `_bad` for the profiler) | Optional: runs the kick's synth beside the rest of the render. A one-core board returns 0 from `plat_cpu2_on` and the app renders the kick itself. `wait() < 0` means the job may have run in part: the app sends that kick block silent rather than render it twice |
 | Bluetooth | `plat_ble_*`, `plat_bta_*` (13) | **Not to port**: LOAF BREAKER has no Bluetooth (FLEXOR's rule; `ble = false` in `app/fm1.toml`). Stub them or remove `app/ui/bta.c` |
 
 So, without Bluetooth: **18 functions**.

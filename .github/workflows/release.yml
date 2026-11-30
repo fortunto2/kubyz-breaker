@@ -1,0 +1,83 @@
+# KUBYZ BREAKER: a release per tag vA.B.C (git tag v1.0.0 && git push origin v1.0.0), built here so the Firmware Hub
+# can attest it. Assets: kubyz-breaker-A.B.C.fwsc (identity FM-1_8712 + AABBCC) and the sound pack's zip.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Version
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          case "$V" in [0-9]*.[0-9]*.[0-9]*) ;; *) V=0.0.0 ;; esac
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Pillow with raqm (the build's fonts)
+        run: |
+          raqm() { /usr/bin/python3 -c 'from PIL import features; raise SystemExit(not features.check("raqm"))' 2>/dev/null; }
+          raqm || /usr/bin/python3 -m pip install -q --user --break-system-packages Pillow
+          raqm || { sudo apt-get update -qq && sudo apt-get install -y -qq libfribidi0; }
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/fw-AC79_AIoT_SDK
+          key: jieli-${{ runner.os }}-${{ hashFiles('scripts/bootstrap.sh') }}
+
+      - name: fm1-base, JieLi toolchain and AC79 SDK files
+        env:
+          PYTHON: /usr/bin/python3
+          BOOTSTRAP_USB: 0
+        run: sh scripts/bootstrap.sh
+
+      - name: Engine tests
+        run: ./build.sh test
+
+      - name: Firmware
+        env:
+          PYTHON: /usr/bin/python3
+        run: ./build.sh --release "$VERSION"
+
+      - name: Sound pack
+        run: |
+          D="kubyz-breaker-sounds-$VERSION"
+          mkdir -p "$D"
+          cp -r breaks/kubyz_raw "$D/raw"
+          cp -r breaks/kubyz "$D/tuned"
+          cp -r breaks/kubyz_user "$D/user-area"
+          cp breaks/PROVENANCE.md "$D/"
+          printf 'Kubyz recordings by fortunto2, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nhttps://github.com/%s\n' "$GITHUB_REPOSITORY" > "$D/LICENSE.txt"
+          zip -qr "app/build/$D.zip" "$D"
+
+      - uses: actions/attest-build-provenance@v2
+        if: ${{ !github.event.repository.private }}   # (attestations need a public repo)
+        with:
+          subject-path: app/build/kubyz-breaker-${{ env.VERSION }}.fwsc
+
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: KUBYZ BREAKER ${{ env.VERSION }}
+          body: |
+            Install `kubyz-breaker-${{ env.VERSION }}.fwsc` with fm1-base's web installer (Chrome or Edge, the FM-1 on
+            USB, other MIDI tabs closed): https://charlesvestal.github.io/fm1-base/install/
+            The sound pack (`kubyz-breaker-sounds-${{ env.VERSION }}.zip`): every kubyz recording behind the firmware,
+            CC BY 4.0.
+          files: |
+            app/build/kubyz-breaker-${{ env.VERSION }}.fwsc
+            app/build/kubyz-breaker-sounds-${{ env.VERSION }}.zip

@@ -5,6 +5,75 @@
 /* LOAF BREAKER: KICK FX: the FX page on the kick's slots (4, 5); (TEST) EDIT KICK's FX 1, FX 2 parts */
 #define IS_KFX() (ui.page == PG_FX && ui.fx_focus >= BRK_FX_SLOTS)
 static void page_say(void);
+/* kubyz12m: HOME › GENERATOR › KUBYZ (HOME again on GENERATOR; brk.h brk_kubyz). kubyz12o: K1 picks a MODE (a whole
+ * recipe: SPAN, LENGTH, SPACE, VOWEL), K2-K4 bend its SPAN, LENGTH, SPACE; PRESETS picks the pattern, as on HOME */
+static const char *const KZ_NAME[4] = {"MODE", "SPAN", "LENGTH", "SPACE"};
+static const char *const KZ_LEN[4] = {"1/8", "BEAT", "1/2 BAR", "BAR"};
+#define KZ_MODES 13u
+static const char *const KZ_MODE[KZ_MODES] = {"RAVE", "TIGHT", "BOUNCE", "GARAGE", "HOUSE", "DEEP", "DUB", "PHRASE",
+                                              "BREATH", "AMBIENT", "DRIFT", "SPARSE", "WHOLE"};
+static const uint8_t KZ_MODE_V[KZ_MODES][4] = {   /* SPAN %, LENGTH (0 1/8 .. 3 BAR), SPACE %, VOWEL % */
+    {0u, 0u, 0u, 0u},       /* RAVE: as before KUBYZ, the 16ths */
+    {25u, 0u, 0u, 40u},     /* TIGHT: now and then an 8th let ring */
+    {40u, 1u, 5u, 60u},     /* BOUNCE: beats */
+    {50u, 1u, 15u, 80u},    /* GARAGE: beats with gaps */
+    {35u, 2u, 10u, 70u},    /* HOUSE */
+    {50u, 2u, 25u, 100u},   /* DEEP */
+    {45u, 2u, 40u, 100u},   /* DUB: half bars and room */
+    {70u, 2u, 10u, 100u},   /* PHRASE: mostly half bars, played through */
+    {60u, 3u, 30u, 100u},   /* BREATH: bars, then rests */
+    {75u, 3u, 35u, 100u},   /* AMBIENT */
+    {90u, 3u, 50u, 100u},   /* DRIFT: long, half of it air */
+    {30u, 1u, 60u, 100u},   /* SPARSE: beats in silence */
+    {100u, 3u, 0u, 100u}};  /* WHOLE: whole bars of the kubyz, always */
+/* kubyz12s: PERFORM's knobs are KUBYZ's (MODE, SPAN, LENGTH, SPACE), its own (GATE, BRK FLT, DRUM FLT, HOME K4) with
+ * FX held (EXPERT; BEGINNER keeps PERFORM's, the TUTORIAL teaches them) */
+#define KZ_PG() ((ui.page == PG_GEN && ui.chpg) || (ui.page == PG_HOME && !ui.fx_hold && !set.novice))
+static uint32_t kz_mode_n(void) { return set2.kz[4] < KZ_MODES ? set2.kz[4] : 0u; }
+static void kz_value(int i, char *t)     /* (knob i: 0 the mode, 1-3 SPAN, LENGTH, SPACE) */
+{
+    uint32_t p = (uint32_t)(i & 3), v;
+    t[0] = 0;
+    if (!p) {
+        text_cat(t, KZ_MODE[kz_mode_n()]);
+        return;
+    }
+    v = set2.kz[p - 1u];
+    if (p == 2u)
+        text_cat(t, KZ_LEN[v & 3u]);
+    else {
+        int_text((int32_t)(v > 100u ? 0u : v), t);
+        text_cat(t, "%");
+    }
+}
+static void kz_set(uint32_t i, uint32_t v)   /* (a parameter: 0 SPAN, 1 LENGTH, 2 SPACE, 3 VOWEL; the agent's ED_X 8 op 7) */
+{
+    set2.kz[i & 3u] = (uint8_t)((i & 3u) == 1u ? v & 3u : v > 100u ? 100u : v);
+    chaos_push();
+    set_dirty = 1u;
+}
+static void kz_mode(uint32_t n)
+{
+    uint32_t i;
+    set2.kz[4] = (uint8_t)(n % KZ_MODES);
+    for (i = 0; i < 4u; i++)
+        kz_set(i, KZ_MODE_V[set2.kz[4]][i]);
+    ui.redraw |= RG_FOOT | RG_BLOCKS;
+}
+/* kubyz12l: store_all with the sound faded out first (the rings all zeros) and back in after: the flash write
+ * stalls the render, and a ring repeating what it held clicks */
+static int store_quiet(void)
+{
+    uint32_t t = plat_ms();
+    int ok;
+    hush = 1u;
+    hush_quiet = 0u;
+    while (hush_quiet < 4u && plat_ms() - t < 250u) {
+    }
+    ok = store_all();
+    hush = 0u;
+    return ok;
+}
 /* LOAF BREAKER (0.9.93, FLEXOR): REC MODE BLACK KEYS: REC as SEL, held (rm_hold) or locked (REC x2, rm_lock: pressed
  * again, free); a black key or a knob with it: its REC function (app.c recb_fn, reck_fn); REC alone nothing */
 static uint8_t rm_hold, rm_lock, rm_combo, rm_free, rm_clicks;
@@ -309,7 +378,7 @@ static void knob_turn(int k, int32_t d)
         }
 #endif
         ui.redraw |= RG_BLOCKS;
-    } else if (ui.page == PG_HOME) {
+    } else if (ui.page == PG_HOME && !KZ_PG()) {
         if (k == EN_K1) {                /* the gate: how much of every slice sounds (complexity: GENERATOR) */
             set.gate = (uint8_t)clamp((int32_t)(set.gate ? set.gate : 100u) + d * 5, 5, 100);
             if (set.gate >= 100u)
@@ -331,6 +400,16 @@ static void knob_turn(int k, int32_t d)
     } else if (ui.page == PG_CHAOS) {    /* (0.9.75: HOME's CHAOS) */
         chaos_turn(k - EN_K1, d);
         return;
+    } else if (KZ_PG()) {   /* (kubyz12m: KUBYZ; kubyz12o: K1 the MODE; kubyz12s: PERFORM too) */
+        uint32_t i = (uint32_t)(k - EN_K1) & 3u, p = i - 1u;
+        char t[16];
+        int32_t v = (int32_t)(i ? (set2.kz[p] > 100u ? 0u : set2.kz[p]) : kz_mode_n());
+        if (!i)
+            kz_mode((uint32_t)clamp(v + (d > 0 ? 1 : -1), 0, (int32_t)KZ_MODES - 1));
+        else
+            kz_set(p, (uint32_t)(p == 1u ? clamp(v + (d > 0 ? 1 : -1), 0, 3) : clamp(v + d * 5, 0, 100)));
+        kz_value((int)i, t);
+        app_say(KZ_NAME[i], t);   /* (then changed(), as GENERATOR's knobs: the foot redrawn) */
     } else if (ui.page == PG_GEN) {
         float *p = k == EN_K1 ? &set.gen.complexity : k == EN_K2 ? &set.gen.anchor : k == EN_K3 ? &set.gen.roll
                  : &set.gen.fill;
@@ -439,7 +518,7 @@ static void reset_all(void)
             (void)grp_save();
         }
     }
-    (void)store_all();
+    (void)store_quiet();
     set_dirty = 0u;
     app_say("ALL CLEARED", "");
     ui.lobo_t = plat_ms() | 1u;          /* the lobotomy screen (app_frame) */
@@ -805,18 +884,21 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
     if (k == EN_SELECT && HOME_PG(ui.page)) {   /* (the VST, 24 Nov 2026, FLEXOR: "certaines commandes ... montent
                                       * le BPM": its tabs and arrows turn SELECT; HOME's tabs then, never the tempo,
                                       * which has its own control in the VST's header: lb_tempo) */
-        static const uint8_t HP[5] = { PG_HOME, PG_GEN, PG_SPLIT, PG_CHAOS, PG_CHAOS };   /* (0.9.95: CHAOS, CHAOS+) */
-        uint32_t i, n = 5u, at = 0u;
-        for (i = 0; i < 5u; i++)
-            if (HP[i] == ui.page)
-                at = i + (ui.page == PG_CHAOS && ui.chpg ? 1u : 0u);
+        static const uint8_t HP[6] = { PG_HOME, PG_GEN, PG_GEN, PG_SPLIT, PG_CHAOS, PG_CHAOS };   /* (0.9.95: CHAOS,
+                                      * CHAOS+; kubyz12m: GENERATOR, KUBYZ) */
+        uint32_t i, n = 6u, at = 0u;
+        for (i = 0; i < 6u; i++)
+            if (HP[i] == ui.page) {
+                at = i + (ui.page == PG_GEN ? !ui.chpg : ui.chpg);   /* (kubyz12n: KUBYZ 1, GENERATOR 2) */
+                break;
+            }
         if (set.novice)              /* (BEGINNER: no SPLIT, as the tabs drawn) */
-            at = at >= 3u ? at - 1u : at, n = 4u;
+            at = at >= 4u ? at - 1u : at, n = 5u;
         at = (at + (d > 0 ? 1u : n - 1u)) % n;
-        if (set.novice && at >= 2u)
+        if (set.novice && at >= 3u)
             at++;
         ui.page = HP[at];
-        ui.chpg = (uint8_t)(at == 4u);
+        ui.chpg = (uint8_t)(at == 1u || at == 5u);
         if (tut_on() && ui.page == PG_CHAOS)
             ui.page = PG_HOME;       /* (as HOME does while the TUTORIAL runs) */
         ui.redraw |= RG_HEAD | RG_FOOT | RG_BLOCKS;
@@ -829,8 +911,9 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
 #endif
     if (k == EN_SELECT && ext_active()) {
         app_say("TEMPO", "EXT CLOCK");   /* the outside clock has the tempo */
-    } else if (k == EN_SELECT) {     /* tempo: 1 BPM a detent (SEL held: the kick, above) */
-        set.tempo_x10 = (uint16_t)clamp((int32_t)set.tempo_x10 + d * 10, 400, 3000);
+    } else if (k == EN_SELECT) {     /* tempo: 1 BPM a detent (SEL held: the kick, above); kubyz12d: onto whole BPM,
+                                      * a tap's 136.2 used to stay .2 through every turn after it (K4 keeps tenths) */
+        set.tempo_x10 = (uint16_t)clamp(((int32_t)set.tempo_x10 + 5) / 10 * 10 + d * 10, 400, 3000);
         changed();
         {
             char t[16];
@@ -1015,6 +1098,8 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
     else
         knob_turn(k, d);
 }
+static uint16_t hand_n;                  /* (kubyz12: a count of the hand's actions, keys, buttons, detents: the jam
+                                          * reads it from STATUS to know he is playing) */
 static void input(void)
 {
     uint32_t keys = plat_keys(), btn = plat_buttons(), now = plat_ms(), i, sel_now = btn >> B_SEL & 1u;
@@ -1097,6 +1182,8 @@ static void input(void)
     kdn = keys & ~ui.keys;
     kup = ui.keys & ~keys;
     bdn = btn & ~ui.btn;
+    if (kdn || bdn)
+        hand_n++;
     for (i = 0; i < 16u; i++)            /* (LOAF BREAKER: the TUTORIAL's counts: white keys, black keys) */
         tut_wk += kdn >> WK[i] & 1u;
     for (i = 0; i < 11u; i++)
@@ -1584,8 +1671,12 @@ static void input(void)
             ui.chpg = 1u;                /* (0.9.95: CHAOS, then CHAOS+, then PERFORM) */
             ui.redraw |= RG_FOOT | RG_BLOCKS;
             page_say();
+        } else if (!ui.home_combo && ui.page == PG_GEN && ui.chpg) {
+            ui.chpg = 0u;                /* (kubyz12n: PERFORM, KUBYZ, then GENERATOR: the kubyz's page first) */
+            ui.redraw |= RG_FOOT | RG_BLOCKS;
+            page_say();
         } else if (!ui.home_combo && HOME_PG(ui.page)) {
-            ui.chpg = 0u;
+            ui.chpg = (uint8_t)(ui.page == PG_HOME && !tut_on());
             ui.page = ui.page == PG_HOME ? PG_GEN : ui.page == PG_GEN && !set.novice ? PG_SPLIT :
                       (ui.page == PG_GEN || ui.page == PG_SPLIT) && !tut_on() ? PG_CHAOS : PG_HOME;   /* (0.9.75:
                                           * CHAOS last; not while the TUTORIAL runs, its steps say PERFORM again) */   /* (0.9.56,
@@ -1842,8 +1933,9 @@ static void input(void)
         ui.fx_turned = 0u;
         ui.fx_open = (uint8_t)(ui.page != PG_FX);   /* (KICK FX too: FX again, its next part) */
         fxl_t = now;
+        ui.redraw |= RG_FOOT;            /* (kubyz12s: PERFORM's knobs while FX is held) */
     }
-    if (ui.fx_hold && !ui.fx_turned && btn & 1u << B_FX && now - fxl_t >= 700u) {   /* LOAF BREAKER: FX held: the
+    if (ui.fx_hold && !ui.fx_turned && btn & 1u << B_FX && now - fxl_t >= 700u && !(ui.page == PG_HOME && !set.novice)) {   /* LOAF BREAKER: FX held: the
                                           * effects' fader all off, or all on */
         set.fx.wet = set.fx.wet > 0.001f ? 0.0f : 1.0f;
         changed();
@@ -1854,6 +1946,7 @@ static void input(void)
     if (ui.fx_hold && !(btn & 1u << B_FX)) {   /* FX let go: alone, the page or the slot's next part; with ALGORITHM turned, a
                                           * move */
         ui.fx_hold = 0u;
+        ui.redraw |= RG_FOOT;
         if (!ui.fx_turned) {
             if (ui.fx_open) {
                 kfx_open(0);
@@ -1913,7 +2006,15 @@ static void input(void)
     else if (bdn & 1u << B_SAVE) {
         int pre = kpre_store();          /* (LOAF BREAKER: on STYLE, PRESET n picked: the knobs into it first) */
         tut_saves++;
-        int ok = store_all();
+        int was = playing_now();         /* KUBYZ: a flash write stalls the sound: playing, SAVE pauses (STOP, the
+                                          * write, PLAY again; the clock's stop and start tell a recorder) */
+        if (was)
+            transport(0, 0);
+        int ok = store_quiet();
+        if (was) {
+            transport(1, 0);
+            muted = 0u;
+        }
         if (ok)
             ab_take();                   /* (TOOLS' A/B: B is the kick as now saved) */
         app_say(pre ? KPRE_NAME[kstyle_at - KSTYLES] : "SAVE", ok ? (pre ? "STORED, SAVED" : "DONE")
@@ -1961,6 +2062,7 @@ static void input(void)
             int32_t s = d > 0 ? 1 : -1, n = d > 0 ? d : -d;
             for (n = n > 16 ? 16 : n; n > 0; n--)
                 enc_one(k, s, btn);
+            hand_n++;
         }
 #if LB_BIG
         if (k == EN_SELECT)
@@ -2179,7 +2281,7 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
         mix_value(ui.mpage, i, t);
         return;
     }
-    if (ui.page == PG_HOME) {
+    if (ui.page == PG_HOME && !KZ_PG()) {
         if (i == 0) {
             if (!set.gate || set.gate >= 100u)
                 text_cat(t, "OFF");
@@ -2201,6 +2303,8 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
         split_value(i, t);
     else if (ui.page == PG_CHAOS)
         chaos_value(i, t);
+    else if (KZ_PG())
+        kz_value(i, t);
     else if (ui.page == PG_GEN) {
         float v = i == 0 ? set.gen.complexity : i == 1 ? set.gen.anchor : i == 2 ? set.gen.roll : set.gen.fill;
         int_text((int32_t)(v * 100.0f), t);
@@ -2278,7 +2382,7 @@ static void draw_tabs(void)
                                           * EXPERT) */
         int32_t hp = set.novice ? 4 : 2, hg = set.novice ? 3 : 2;   /* (0.9.95: five tabs in EXPERT, narrower) */
         x = tab_pad(x, "PERFORM", ui.page == PG_HOME, hp, hg);
-        x = tab_pad(x, "GENERATOR", ui.page == PG_GEN, hp, hg);
+        x = tab_pad(x, ui.page == PG_GEN && ui.chpg ? "KUBYZ" : "GENERATOR", ui.page == PG_GEN, hp, hg);   /* (kubyz12m) */
         if (!set.novice)
             x = tab_pad(x, "SPLIT", ui.page == PG_SPLIT, hp, hg);
         x = tab_pad(x, "CHAOS", ui.page == PG_CHAOS && !ui.chpg, hp, hg);   /* (0.9.75) */
@@ -2382,7 +2486,7 @@ static void page_say(void)
     t[0] = 0;
     switch (ui.page) {
     case PG_HOME: text_cat(t, "PERFORM"); break;
-    case PG_GEN: text_cat(t, "GENERATOR"); break;
+    case PG_GEN: text_cat(t, ui.chpg ? "KUBYZ" : "GENERATOR"); break;
     case PG_SPLIT: text_cat(t, "SPLIT"); break;
     case PG_CHAOS: text_cat(t, ui.chpg ? "CHAOS+" : "CHAOS"); break;
     case PG_HSET: text_cat(t, "DISPLAY"); break;
@@ -2481,7 +2585,7 @@ static uint8_t foot_bip;                 /* (0.9.82: the last foot_norm's settin
 static float foot_norm(int i)            /* the page's knob i, 0..1, or -1 (no gauge) */
 {
     foot_bip = 0u;
-    if (ui.page == PG_HOME) {            /* (0.9.82, FLEXOR: the foot's cards a fader where it means something) */
+    if (ui.page == PG_HOME && !KZ_PG()) {            /* (0.9.82, FLEXOR: the foot's cards a fader where it means something) */
         if (i == 0)
             return set.gate && set.gate < 100u ? (float)set.gate * 0.01f : 1.0f;   /* (OFF: all of each slice, at the
                                           * top: 95 % next to it, FLEXOR) */
@@ -2492,6 +2596,9 @@ static float foot_norm(int i)            /* the page's knob i, 0..1, or -1 (no g
         foot_bip = 1u;                   /* (the break's and the drums' filters: LP left, HP right) */
         return 0.5f + 0.5f * brk_clampf(i == 1 ? set.fx.dj : (float)set.kick_dj * 0.01f, -1.0f, 1.0f);
     }
+    if (KZ_PG())    /* (kubyz12m) */
+        return !i ? (float)kz_mode_n() * (1.0f / (float)(KZ_MODES - 1u)) : i == 2 ? (float)(set2.kz[1] & 3u) * (1.0f / 3.0f)
+             : (float)(set2.kz[(i - 1) & 3] > 100u ? 0u : set2.kz[(i - 1) & 3]) * 0.01f;
     if (ui.page == PG_GEN)
         return i == 0 ? set.gen.complexity : i == 1 ? set.gen.anchor : i == 2 ? set.gen.roll : set.gen.fill;
     if (ui.page == PG_CHAOS && ui.chpg)  /* (0.9.95: CHAOS+'s four lists, no fader) */
@@ -2570,9 +2677,11 @@ static const char *knob_name(int i)
         name = ovl_time_kind(ovl_last) == 1 ? "RATE" : ovl_time_kind(ovl_last) == 2 ? "SWEEP" : "";
     if (ui.page == PG_CHAOS && ui.chpg)
         name = CH2_NAME[i & 3];          /* (0.9.95: CHAOS+) */
+    if (KZ_PG())
+        name = KZ_NAME[i & 3];           /* (kubyz12m: KUBYZ) */
     if (ui.page == PG_OVL && !ui.opage && i == 3 && ovl_last == OV_RISE)
         name = "RETURN";                 /* (0.9.95: RISE's sweep back, no LATCH) */
-    if (ui.page == PG_HOME && i == 3 && home_k4() != 10u)
+    if (ui.page == PG_HOME && !KZ_PG() && i == 3 && home_k4() != 10u)
         name = SK_NAME[home_k4() % SK_N];   /* (0.9.86: ARP › HOME K4's function; SUB DECAY as ever otherwise) */
     if (ui.page == PG_OVL && ui.opage == 1u && i == 3 && bk_fn(ui.bk_sel) == BKF_ARP)
         name = "ARP FX";                 /* (0.9.45: BLACK KEYS, an ARP key's own effect) */
@@ -2967,12 +3076,12 @@ void app_frame(void)
         if (st.playing || !stop_t)
             stop_t = now | 1u;
         out_sound = 0u;
-        if (!set_dirty || !set.auto_save || wiped || wipe_at)
+        if (!KUBYZ_AUTO_SAVE || !set_dirty || !set.auto_save || wiped || wipe_at)   /* (kubyz12h: off) */
             dirty_t = 0u;
         else if (!dirty_t)
             dirty_t = now | 1u;
         else if (now - dirty_t >= 60000u && !st.playing && now - stop_t >= AS_REST && !ui.lobo_t) {
-            int ok = store_all();
+            int ok = store_quiet();
             set_dirty = 0u;
             dirty_t = 0u;
             app_say("AUTO SAVE", ok ? "DONE" : "FAILED");
@@ -3037,8 +3146,10 @@ void app_frame(void)
                                           * changes not saved, playing) */
         pat_next = -1;
         if (ok) {
-            if (st.playing)
-                brk_rewind();            /* LOAF BREAKER: from its step 1 and the drums' first bar, whatever the
+            if (st.playing) {
+                brk_rewind();
+                mk_pc_due = 1u;          /* (kubyz12f: its PC on the downbeat it comes in at) */
+            }            /* LOAF BREAKER: from its step 1 and the drums' first bar, whatever the
                                           * lengths were */
             pat_apply();
             set_dirty = 1u;
@@ -3499,7 +3610,7 @@ static int ed_sysex(uint32_t cmd, const uint8_t *u, uint32_t len)
         else if (u[0] == 2u)
             u[1] ? perc_hit((u[1] - 1u) % 3u) : kick_hit();
         else if (u[0] == 3u) {
-            int ok = store_all();
+            int ok = store_quiet();
             set_dirty = 0u;
             app_say("SAVE", ok ? "DONE" : "FAILED");
         } else if (u[0] == 4u) {
@@ -3672,7 +3783,7 @@ static int ed_step(const uint8_t *u)
             set_dirty = 1u;
         }
         if (ok)
-            say_int(playing_now() ? "NEXT PATTERN" : "PATTERN", (int32_t)want + 1, "");
+            say_pat(playing_now() ? "NEXT PATTERN" : "PATTERN", want);
     } else if (op == 6u) {
         ok = undo_idx < NPAT;
         undo_swap();
@@ -3700,7 +3811,8 @@ static int ed_step(const uint8_t *u)
  * play / 2 stop / 3 pick, track}; 6 BANK {6, group} -> {6, group, 16 x {bars 4, masks 4 x 4 u16, break steps u32}};
  * 7 RGB {7, what (0 the kick, 1..3 SN HH CP, 4 the break), ms u16} -> {7, what, 240 x {lows, mids, highs, peak}; the
  * break: bars, slices, each its column, name 12}; 8 TRANSPORT {8, op, value u16}: 1 tempo (x10), 2 the break, 3 PLAY
- * / STOP, 4 the breaks' names -> STATUS, the names {8, n, each 12} */
+ * / STOP, 4 the breaks' names, 5 (KUBYZ) DROP into pattern value (0xFFFF: DROP's AFTER), playing -> STATUS, the names
+ * {8, n, each 12} */
 static uint32_t edx_status(uint8_t *o, const uint8_t *u, uint32_t len)
 {
     brk_status_t st;
@@ -3754,6 +3866,8 @@ static uint32_t edx_status(uint8_t *o, const uint8_t *u, uint32_t len)
         o[k++] = v[2];
         o[k++] = v[3];
     }
+    o[k++] = (uint8_t)hand_n;            /* (kubyz12: after the columns, so the Studio's reading is unchanged) */
+    o[k++] = (uint8_t)(hand_n >> 8);
     return k;
 }
 typedef struct { uint8_t page, mpage, tpage, gpage, opage, bk, fxf, fxp, fxm, trk, novice; } edx_ctx_t;
@@ -4035,6 +4149,20 @@ static int edx_sysex(const uint8_t *u, uint32_t len)
             else if (u[1] == 3u) {       /* (as PLAY) */
                 transport(!playing_now(), 0);
                 muted = 0u;
+            } else if (u[1] == 5u && playing_now())   /* KUBYZ: DROP into pattern v (0..63; 0xFFFF: as SEL x3, DROP's
+                                          * AFTER), its build first (fm1-lab tools/jam.py) */
+                build_click_to(v);
+            else if (u[1] == 7u)         /* kubyz12m: KUBYZ for an agent: v = what (0 SPAN, 1 LENGTH, 2 SPACE, 3 VOWEL;
+                                          * 4 the MODE, KZ_MODE's index, kubyz12o) | value << 8 */
+                (v & 0xFFu) == 4u ? kz_mode(v >> 8) : kz_set(v & 0xFFu, v >> 8);
+            else if (u[1] == 6u) {       /* kubyz12k: the FX chain's slots on/off for an agent: v = slot (0..3,
+                                          * 0xFF all) | how << 8 (0 off, 1 on, 2 toggle); a setting like FX's own
+                                          * key, kept by SAVE (fm1-lab tools/fx.py) */
+                uint32_t s = v & 0xFFu, w = v >> 8, k;
+                for (k = 0; k < BRK_FX_SLOTS; k++)
+                    if (s == 0xFFu || s == k)
+                        set.fx.slot[k].on = (uint8_t)(w == 2u ? !set.fx.slot[k].on : w != 0u);
+                changed_fx();
             }
             n = edx_status(o, u, 0u);
         }
@@ -4155,10 +4283,14 @@ int app_sysex(const uint8_t *p, uint32_t n)
     if (z >= CU_NZ)
         return 0;
     if (!z && cmd == 13u && n >= 6u && n <= 20u) {   /* (the editor's STATUS: small, often; the canvas left alone) */
-        uint8_t q[16], o[32u + 240u * 4u], f[8u + (32u + 240u * 4u) * 8u / 7u + 8u];
+        uint8_t q[16], o[34u + 240u * 4u], f[8u + (34u + 240u * 4u) * 8u / 7u + 8u];
         uint32_t m = unpack7(p + 4, n - 4u, q);
         if (q[0] == 1u) {
             cu_reply_in(f, 13u, 0u, o, edx_status(o, q, m));
+            return 1;
+        }
+        if (q[0] == 9u) {                /* (kubyz12i: the render's cost by the 16th, prof_read) */
+            cu_reply_in(f, 13u, 0u, o, prof_read(o));
             return 1;
         }
     }

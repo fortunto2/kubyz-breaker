@@ -43,7 +43,7 @@ static const char *const RST_WHAT[NRST] = {"BUILD 4 BARS, NEXT PATTERN, SAME BRE
                                           "SEL + A BLACK KEY OR REC: ITS OWN",
                                           "THIS TRACK: FROM ITEM 1, EVERY ITEM'S BREAK SAME",
                                           "SKIN RED, SCREEN EFFECTS OFF, THEIR SETTINGS 50%, WAVE ZOOM 1 BAR, DRUM VIEW ZOOM AUTO, THE LIGHTS",
-                                          "ALL LOAF BREAKER SAVES ERASED, FOR ANOTHER FIRMWARE: INSTALL IT NEXT",
+                                          "ALL KUBYZ BREAKER SAVES ERASED, FOR ANOTHER FIRMWARE: INSTALL IT NEXT",
                                           "EVERYTHING AS IT CAME, ALL 64 PATTERNS, SAVED AT ONCE: 15 TURNS"};
 /* LOAF BREAKER (0.263, FLEXOR): WIPE MEMORY, before installing another firmware: every sector LOAF BREAKER saves in
  * (its objects: 0xB6000..0xDBFFF, 0xDE000..0xDFFFF; the panel's calibration, 0xDC000, every fm1-base firmware's, kept)
@@ -531,6 +531,15 @@ static void build_click(void)
                : (pat_cur() + 1u) % NPAT_ALL);   /* (0.9.55, FLEXOR: SAME, the pattern playing again) */
 }
 
+/* KUBYZ: a DROP asked over SysEx (ED_X 8 op 5): into pattern v, or as SEL x3 (0xFFFF); a track running: as SEL x3 */
+static void build_click_to(uint32_t v)
+{
+    if (v >= NPAT_ALL || ui.trk_on)
+        build_click();
+    else if (!grp_blocked(v))
+        drop_start(v);
+}
+
 /* PLAY: the track from its first item (TRK_FROM; a DROP there: the pattern after it), from bar 1; HOME (home: 0, from
  * TRACKS: it stays) */
 static void track_play(int home)
@@ -756,14 +765,19 @@ static void home_k4_set(uint32_t f)
 }   /* (EDIT KICK's KNOBS) */
 static const char *sk_kname(uint32_t f, int i) { return SK_KNOB[f % SK_N][i & 3]; }
 /* LOAF BREAKER: KNOBS' STYLE: the four functions a style gives SEL + K1..K4 (SK_* indexes) */
-#define KSTYLES 9u
+#define KSTYLES 12u
 static const char *const KSTYLE_NAME[KSTYLES] = {"TERROR", "EARLY NEXT GEN", "HARDCORE", "NEW SCHOOL", "RAWSTYLE",
-                                                 "INDUSTRIAL", "FRENCHCORE", "LIVE BUILD", "FLEXOR"};   /* (0.9.62:
+                                                 "INDUSTRIAL", "FRENCHCORE", "LIVE BUILD", "FLEXOR", "KUBYZ", "KUBYZ DEEP",
+                                                 "KUBYZ DUB"};   /* (0.9.62:
                                           * FLEXOR's, last before PRESET 1-4: DRIVE, D+ TYPE, SUB DRIVE, DISTO) */
 /* (FLEXOR's rule: a style with DRIVE has it on K1, one with TERROR has it on K4) */
 static const uint8_t KSTYLE[KSTYLES][4] = {{5u, 1u, 7u, 3u}, {15u, 16u, 17u, 18u}, {5u, 17u, 10u, 3u}, {5u, 13u, 6u, 3u},
                                            {11u, 12u, 15u, 8u}, {7u, 6u, 10u, 20u}, {5u, 10u, 1u, 15u},
-                                           {18u, 14u, 16u, 19u}, {5u, 6u, 21u, 3u}};   /* (no TUNE: not a knob's; FLEXOR
+                                           {18u, 14u, 16u, 19u}, {5u, 6u, 21u, 3u},
+                                           /* kubyz12p: the kubyz in front: BRK FLT, GATE (how long a slice rings), the
+                                            * sub's DECAY, DRUM FLT; DEEP: a round sub that glides under the reed; DUB: the
+                                            * reverse bass's swell */
+                                           {28u, 30u, 10u, 18u}, {28u, 13u, 10u, 12u}, {28u, 30u, 11u, 10u}};   /* (no TUNE: not a knob's; FLEXOR
                                           * last) */
 static uint8_t kstyle_at;                /* (the style picked last: where turning goes on from) */
 static int sk_live(uint32_t f) { return f != 0u && f != 2u && f != 9u; }   /* (a function a SEL + knob may have;

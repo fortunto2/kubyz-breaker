@@ -1441,3 +1441,11 @@ void brk_fx_kick(float *x, uint32_t n)
         fx_samples_p(&q, x, 0, 0, 0, 0, x, x, n);
     }
 }
+
+uint32_t brk_fx_types(void)              /* (kubyz12i-prof: each slot's type, a byte each, 0x80 set when on; slots 0..3) */
+{
+    uint32_t k, t = 0u;
+    for (k = 0; k < 4u && k < BRK_FX_SLOTS; k++)
+        t |= (uint32_t)((fx.slot[k].type & 0x7Fu) | (sc[k].on ? 0x80u : 0u)) << (8u * k);   /* (the type set; bit 7 on now) */
+    return t;
+}

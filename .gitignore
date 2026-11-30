@@ -9,3 +9,6 @@ app/web/
 app/bank_data.h
 /firmware.json
 /app/loaf_version.h
+.py-raqm
+docs/demo/*.mp4
+docs/demo/bg*.png

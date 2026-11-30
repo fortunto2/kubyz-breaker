@@ -1,5 +1,8 @@
 # CHOPPAH: notes for Claude sessions
 
+**This checkout is the `kubyz` branch (fm1-lab's LOAF KUBYZ fork): what it changes and why, with the measurements,
+is `docs/KUBYZ.md`. Read it first; the notes below are upstream's.**
+
 Firmware for the M-VAVE FM-1 (JieLi AC791N): an Amen break chopper. Spec: `docs/PRD.md` (feature IDs A-*, B-*,
 E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
 

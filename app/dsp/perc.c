@@ -497,7 +497,9 @@ static inline float voice_out(pv_t *v, const pc_t *c, float x)
  * hit's PX_ROOM length, then closed in ~6 ms */
 #define RM_C 4u
 static const uint16_t RM_CL[RM_C] = {557u, 617u, 691u, 751u}, RM_AL[2] = {225u, 76u};
-static int16_t rm_c[RM_C][751], rm_a[2][225] BRK_POOL;   /* (0.9.71: in the pool, 6.9 KB of RAM freed; 0.9.99: the
+static int16_t rm_c[RM_C][751] BRK_CRAM;   /* (LOAF KUBYZ: in the data cache's
+                                          * ways as RAM, the render's alone: the .bss's room for the stems' USB ring) */
+static int16_t rm_a[2][225];           /* (LOAF KUBYZ: back in RAM, the pool for FM1B_UAC_DEEP) */   /* (0.9.71: in the pool, 6.9 KB of RAM freed; 0.9.99: the
                                           * combs back in RAM, the reverb's RAM freed, their 6 KB of pool to the dub line) */
 static uint16_t rm_cp[RM_C], rm_ap[2];
 static float rm_f[RM_C], rm_g;
@@ -550,12 +552,24 @@ static float vs_ph, vs_a, vs_b, vs_last;
 static uint8_t vs_on;
 void perc_speed(const float *sp) { vs_sp = sp; }
 
+int16_t *perc_split[3];
+
+static inline int16_t split_q(float x)
+{
+    x *= PERC_SPLIT_Q;
+    return (int16_t)(x > 32767.0f ? 32767 : x < -32767.0f ? -32767 : (int32_t)x);
+}
+
 void perc_render(float *out, uint32_t n, const uint16_t *at, const uint8_t *who, uint32_t nat)
 {
     perc_t s = *(const perc_t *)&p_p;
     pc_t c[PERC_VOICES];
     uint32_t i, j, k, hit = nat ? 1u : 0u;
     uint32_t mh = 0u;
+    for (k = 0; k < 3u; k++)            /* (LOAF KUBYZ: the stems, silent unless a voice writes) */
+        if (perc_split[k])
+            for (i = 0; i < n; i++)
+                perc_split[k][i] = 0;
     for (k = 0; k <= PV_STAB; k++)
         if (p_hits[k] != hits_seen[k]) {     /* a MIDI note: now (0.9.97: PV_STAB's, the hat open) */
             uint32_t kv = k == PV_STAB ? PV_HAT : k;
@@ -624,11 +638,13 @@ void perc_render(float *out, uint32_t n, const uint16_t *at, const uint8_t *who,
                 if (k == PV_SNARE && ck->lab && v->lx != 0.0f)
                     x += v->lx * ck->lvl;   /* (SNARE LAB: its clap clean, beside the drive) */
                 v->last = x;
+                if (perc_split[k])
+                    perc_split[k][i] = split_q(x + v->declick);
                 y += x + v->declick;
                 v->declick *= 0.985f;
                 rs += x * ck->room;
             }
-            if (rs != 0.0f || rm_open || rm_g > 1e-4f)
+            if (brk_cram_ok && (rs != 0.0f || rm_open || rm_g > 1e-4f))   /* (LOAF KUBYZ: its line in the cache RAM) */
                 y += room_tick(rs * 0.25f);
         }
         if (vs_sp) {
@@ -737,7 +753,7 @@ static struct {
     uint8_t (*col)[4];
     uint8_t *px;
     int8_t *wv;
-} pp BRK_POOL;
+} pp;                                    /* (LOAF KUBYZ: out of the pool, for the deep USB ring: FM1B_UAC_DEEP) */
 BRK_COLD void perc_pic_start(uint32_t voice, const perc_voice_t *s, uint32_t rgb, uint8_t (*col)[4], uint8_t *px,
                              int8_t *wv, uint32_t n, uint32_t ms, uint32_t height)
 {

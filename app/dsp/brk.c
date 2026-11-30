@@ -63,6 +63,7 @@ typedef struct {
     uint8_t wrap;                        /* runs on round the whole loop (playing, forwards) */
     float g_pos[2], g_age;               /* KEEP LENGTH: the two grains' read positions, samples into the cycle */
     float gate_left;                     /* the gate: the break's samples left before it fades (< 0: no gate) */
+    uint8_t kz;                          /* kubyz12q: a KUBYZ piece (kz_step), its slice shown under the playhead */
     /* the slice's own effect (brk_slicefx), set as it starts */
     uint8_t fxt;
     float lvl, echo, verb;               /* its level; its throws */
@@ -288,6 +289,7 @@ static void voice_start_in(voice_t *pv, int *pc, const brk_break_t *b, int32_t s
     n->g_pos[0] = n->g_pos[1] = n->pos;  /* the grains start on the hit (the second at full: the attack whole) */
     n->g_age = 0.0f;
     n->gate_left = -1.0f;
+    n->kz = 0u;
     voice_fx(n, b, s);
     n->active = 1;
     if (pv == v)
@@ -504,6 +506,22 @@ static void ch_apply(const brk_break_t *b, uint32_t st, uint32_t n, uint32_t lp,
     }
 }
 
+/* kubyz12m: KUBYZ (brk.h brk_kubyz) */
+static uint32_t p_kz;
+static uint8_t kz_left;                  /* the steps a long piece or a rest still owns */
+#define KZ_FADE 660.0f                   /* (a rest's fade: 30 ms, the reed's drone let go, not cut) */
+BRK_COLD void brk_kubyz(uint32_t packed) { p_kz = packed; }
+BRK_COLD static int32_t kz_vowel_swap(const brk_break_t *b, int32_t f)   /* a slice with f's vowel, or -1 (one pass: each
+                                          * match replaces the pick with 1/n odds, so every match is as likely) */
+{
+    uint32_t c = f >= 0 && (uint32_t)f < BRK_MAX_SLICES ? b->roles[f] >> BRK_VOWEL_SHIFT & 3u : 0u, i, n = 0u;
+    int32_t w = -1;
+    for (i = 0; c && i < b->nslices && i < BRK_MAX_SLICES; i++)
+        if ((b->roles[i] >> BRK_VOWEL_SHIFT & 3u) == c && !(brk_rand(&rng) % ++n))
+            w = (int32_t)i;
+    return w;
+}
+
 /* the generator (PRD A-10): f is the loop's own slice at this step */
 static int32_t generate(const brk_break_t *b, int32_t f)
 {
@@ -522,6 +540,11 @@ static int32_t generate(const brk_break_t *b, int32_t f)
         float r = brk_randf(&rng);
         int32_t s = r < 0.5f ? last_slice : last_slice + (r < 0.75f ? -1 : 1);
         return s < 0 ? 0 : (uint32_t)s >= b->nslices ? (int32_t)b->nslices - 1 : s;
+    }
+    if (p_kz >> 24 && brk_randf(&rng) * 100.0f < (float)(p_kz >> 24)) {   /* (kubyz12m: KUBYZ's VOWEL) */
+        int32_t w = kz_vowel_swap(b, f);
+        if (w >= 0)
+            return w;
     }
     return (int32_t)(brk_rand(&rng) % b->nslices);
 }
@@ -610,6 +633,43 @@ static void key_press(lane_t *k, const brk_break_t *b, int32_t s, int playing, f
     }
 }
 
+/* kubyz12m: KUBYZ on the loop's step (on_step): 1 when it took the step (a long piece started or running on, a rest) */
+BRK_COLD static int kz_step(const brk_break_t *b, int rev)
+{
+    uint32_t ib = (uint32_t)step % BRK_STEPS_PER_BAR, len = 2u << (p_kz >> 8 & 3u);   /* (LENGTH: 1/8, a beat, half
+                                          * a bar, a bar: 2, 4, 8, 16 steps) */
+    float r, rs = (float)(p_kz >> 16 & 0xFFu);
+    int32_t f;
+    if (kz_left) {
+        kz_left--;
+        return 1;                    /* (the piece runs on: a slice plays on into the next until a trigger) */
+    }
+    if (ib % (len < 4u ? len : 4u))
+        return 0;                    /* (a piece starts on its own grid, a long one on a beat) */
+    if (ib & 3u)
+        rs = 0.0f;                   /* (a rest only on a beat) */
+    r = brk_randf(&rng) * 100.0f;
+    if (r < rs) {                    /* REST: this beat quiet */
+        voice_t *o = &v[cur];
+        if (o->active) {
+            o->amp_to = 0.0f;
+            o->amp_step = o->amp / KZ_FADE;
+        }
+        kz_left = 3u;
+        return 1;
+    }
+    f = follow_slice(b, (uint32_t)step);
+    if (r < rs + (float)(p_kz & 0xFFu) && f >= 0) {   /* LONG: the loop's own slice here, run on whole for LENGTH */
+        K0->pitch = 0.0f;
+        trigger(b, fold(b, f), rev);
+        v[cur].gate_left = -1.0f;    /* (no GATE on it: heard whole) */
+        v[cur].kz = 1u;
+        kz_left = (uint8_t)(len - 1u);
+        return 1;
+    }
+    return 0;
+}
+
 static void on_step(const brk_break_t *b)
 {
     uint32_t n = loop_steps(b), hl = n / 2u;
@@ -645,6 +705,8 @@ static void on_step(const brk_break_t *b)
             roll_begin(b);
         return;
     }
+    if (p_kz & 0x00FF00FFu && kz_step(b, rev))   /* (kubyz12m: KUBYZ: a long piece or a rest on the beat) */
+        return;
     if (((pads_now >> PAD_RANDOM) & 1u) && brk_randf(&rng) < p_ps.rnd_amount) {
         s = fold(b, (int32_t)(brk_rand(&rng) % b->nslices));   /* a random slice, and a random pitch for it */
         step_pitch = (float)(int32_t)((brk_randf(&rng) * 2.0f - 1.0f) * p_ps.rnd_pitch);
@@ -1092,6 +1154,17 @@ void brk_render(float *out, uint32_t n)
     }
     status.step = step;
     status.slice = v[cur].active ? v[cur].slice : -1;
+    if (status.slice >= 0 && b && v[cur].kz) {   /* kubyz12q: a piece running on past its slice (KUBYZ's
+                                          * LENGTH, a slice let ring): the slice under the playhead, not the one it began on,
+                                          * so the keys' lights and the screen follow it */
+        int32_t s = status.slice, ns = (int32_t)b->nslices;
+        float p = v[cur].pos;
+        while (s + 1 < ns && p >= (float)b->slice[s + 1])
+            s++;
+        while (s > 0 && p < (float)b->slice[s])
+            s--;
+        status.slice = s;
+    }
     status.bar = bar;
     status.pos = v[cur].pos;
     status.pads = pads_now;
@@ -1273,6 +1346,7 @@ static const brk_break_t *swap_now(void)
 const brk_break_t *brk_get_break(void) { return brk_now; }
 BRK_COLD void brk_play(int on)
 {
+    kz_left = 0u;                        /* (kubyz12m: a long piece or a rest ends with the transport) */
     if (on && !p_playing)
         p_reset++;                       /* play starts at the pattern's first step */
     p_playing = on ? 1 : 0;
@@ -1332,8 +1406,8 @@ BRK_COLD void brk_chaos_peek(uint32_t st, brk_step_t *io)
 static float ch_onepole(float hz, uint32_t rate) { return 1.0f - brk_exp2f_c(-9.0647f * hz / (float)rate); }
 BRK_COLD void brk_auto_roles(brk_break_t *b)
 {
-    float lo[BRK_MAX_SLICES], mid[BRK_MAX_SLICES], hr[BRK_MAX_SLICES], en[BRK_MAX_SLICES];
-    float mxl = 0.0f, mxm = 0.0f, mxh = 0.0f, mxe = 0.0f, a_l, a_m1, a_m2, a_h;
+    float lo[BRK_MAX_SLICES], mid[BRK_MAX_SLICES], hr[BRK_MAX_SLICES], en[BRK_MAX_SLICES], vq[BRK_MAX_SLICES];
+    float mxl = 0.0f, mxm = 0.0f, mxh = 0.0f, mxe = 0.0f, a_l, a_m1, a_m2, a_h, a_v;
     uint32_t n, s, i, best[3] = {0u, 0u, 0u};
     float bs[3] = {-1.0f, -1.0f, -1.0f};
     uint8_t *roles;
@@ -1349,9 +1423,11 @@ BRK_COLD void brk_auto_roles(brk_break_t *b)
     a_m1 = ch_onepole(250.0f, b->rate);
     a_m2 = ch_onepole(4000.0f, b->rate);
     a_h = ch_onepole(7000.0f, b->rate);
+    a_v = ch_onepole(900.0f, b->rate); /* (kubyz12m: the vowel's split, 250..900 against 900..4000 Hz) */
     for (s = 0; s < n; s++) {
         uint32_t z = b->slice[s + 1], w = b->rate * 3u / 50u;
         float l1 = 0.0f, m1 = 0.0f, m2 = 0.0f, h1 = 0.0f, el = 0.0f, em = 0.0f, eh = 0.0f, et = 0.0f;
+        float v1 = 0.0f, ea = 0.0f, eb = 0.0f;
         if (z > b->slice[s] + w)
             z = b->slice[s] + w;
         if (z > b->len)
@@ -1362,6 +1438,9 @@ BRK_COLD void brk_auto_roles(brk_break_t *b)
             m1 += (x - m1) * a_m1;
             m2 += (x - m2) * a_m2;
             h1 += (x - h1) * a_h;
+            v1 += (x - v1) * a_v;
+            ea += (v1 - m1) * (v1 - m1);
+            eb += (m2 - v1) * (m2 - v1);
             m = m2 - m1;
             h = x - h1;
             el += l1 * l1;
@@ -1373,6 +1452,7 @@ BRK_COLD void brk_auto_roles(brk_break_t *b)
         mid[s] = em;
         en[s] = et;
         hr[s] = et > 1e-9f ? eh / et : 0.0f;
+        vq[s] = ea + eb > 1e-12f ? eb / (ea + eb) : 0.0f;
         if (et > mxe)
             mxe = et;
     }
@@ -1385,6 +1465,19 @@ BRK_COLD void brk_auto_roles(brk_break_t *b)
             mxm = mid[s];
         if (hr[s] > mxh)
             mxh = hr[s];
+    }
+    {                                    /* kubyz12m: each slice's vowel, roles bits 4-5 (brk.h BRK_VOWEL_SHIFT): how bright
+                                          * its mouth is, ranked in thirds across the slices with a hit */
+        uint32_t nh = 0u, r;
+        for (s = 0; s < n; s++)
+            nh += en[s] >= 0.015f * mxe;
+        for (s = 0; s < n && nh; s++) {
+            if (en[s] < 0.015f * mxe)
+                continue;
+            for (i = 0, r = 0u; i < n; i++)
+                r += en[i] >= 0.015f * mxe && vq[i] < vq[s];
+            roles[s] = (uint8_t)((1u + r * 3u / nh) << BRK_VOWEL_SHIFT);
+        }
     }
     if (mxe <= 1e-9f || mxl <= 0.0f || mxm <= 0.0f || mxh <= 0.0f)
         return;                          /* (silence: no roles) */
@@ -1405,9 +1498,9 @@ BRK_COLD void brk_auto_roles(brk_break_t *b)
             roles[s] |= 1u << BRK_ROLE_KICK;
         if (ns >= 0.5f && ns > nk)
             roles[s] |= 1u << BRK_ROLE_SNARE;
-        if (!roles[s] && nh >= 0.6f && nk < 0.3f && ns < 0.5f)
+        if (!(roles[s] & 0x0Fu) && nh >= 0.6f && nk < 0.3f && ns < 0.5f)
             roles[s] |= 1u << BRK_ROLE_HAT;
-        if (!roles[s] && en[s] >= 0.08f * mxe)
+        if (!(roles[s] & 0x0Fu) && en[s] >= 0.08f * mxe)
             roles[s] |= 1u << BRK_ROLE_PERC;   /* (a ghost note, a tom, a rim: something to play) */
     }
     for (s = 0; s < 3u; s++)             /* (each of the three at least once) */

@@ -610,6 +610,18 @@ static void say_int(const char *what, int32_t v, const char *unit)
     app_say(what, t);
 }
 
+/* KUBYZ: a pattern picked, with the rhythm it was filled with (pat_names.h): "9 BOOM BAP" */
+static void say_pat(const char *what, uint32_t pi)
+{
+    char t[24];
+    int_text((int32_t)(pi % 64u) + 1, t);
+    if (PAT_NAME[pi % 64u][0]) {
+        text_cat(t, " ");
+        text_cat(t, PAT_NAME[pi % 64u]);
+    }
+    app_say(what, t);
+}
+
 static float knob_f(float v, int32_t d, float step, float lo, float hi)
 {
     v += (float)d * step;

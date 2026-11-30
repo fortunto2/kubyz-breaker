@@ -35,6 +35,8 @@ typedef struct {
                                           * bits, 1 << BRK_ROLE_*, heard from its audio (brk_auto_roles); 0 none */
 } brk_break_t;
 enum { BRK_ROLE_KICK, BRK_ROLE_SNARE, BRK_ROLE_HAT, BRK_ROLE_PERC };
+#define BRK_VOWEL_SHIFT 4u               /* (kubyz12m: roles bits 4-5, the slice's vowel: 1 dark (u), 2 mid (a), 3 bright
+                                          * (i), by rank in the break; 0 not heard. brk_auto_roles) */
 
 /* one step of a pattern (PRD B-21); slice BRK_NO_SLICE follows the loop */
 typedef struct {
@@ -206,7 +208,14 @@ void brk_gen(const brk_gen_t *g);
  * (bits 8-15: 0 off, else N, each bar's first N 16ths round and round against the bar: 3, 5, 7, 11, 13), ROLLS
  * (bits 16-23, 0..100: snares rolled in three, hats in two) and SEED (bits 24-31: which variation; the same seed, the
  * same chaos every loop, so it grooves). 0: the break as it is */
-void brk_auto_roles(brk_break_t *b);
+void brk_auto_roles(brk_break_t *b);   /* (kubyz12m: and each slice's vowel, bits 4-5) */
+/* kubyz12m, HOME › GENERATOR › KUBYZ (a break whose sound is a phrase, not hits: a kubyz): on each beat the loop may
+ * play a LONG piece (its own slice there, run on through the next ones: nothing retriggers it for 2, 4, 8 or 16 steps,
+ * so the phrase is heard whole) or REST (the beat quiet, a slow fade); the GENERATOR's swaps keep the slice's vowel.
+ * packed: SPAN bits 0-7 (0..100 %, a beat starts a long piece), LENGTH 8-9 (exactly: 0 an 8th, 1 a beat, 2 half a bar, 3 a bar; SPAN 100 at an 8th: half the
+ * slices, each twice as long),
+ * SPACE 16-23 (0..100 %, a beat rests), VOWEL 24-31 (0..100 %, a swap keeps the vowel). 0: off, the loop as before */
+void brk_kubyz(uint32_t packed);
 void brk_chaos(uint32_t packed);
 /* (0.9.95, FLEXOR: CHAOS+) packed: EVOLVE bits 0-2 (0 off; 1..4: a new seed every 1, 2, 4, 8 loops), TARGET 3-4 (0 all,
  * 1 no kick, 2 snares, 3 hats), WHERE 5-6 (0 all, 1 each bar's last beat, 2 the loop's second bar, 3 every other

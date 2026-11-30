@@ -6,7 +6,7 @@
 #include "brk.h"
 #include "brk_fx.h"
 
-#define APP_NAME "LOAF BREAKER"     /* LOAF BREAKER (was GLOUPI BREAKS): the name on the platform's screens */
+#define APP_NAME "KUBYZ BREAKER"    /* KUBYZ BREAKER (was LOAF BREAKER, GLOUPI BREAKS): the name on the platform's screens */
 #define APP_TAGLINE "AMEN CHOPPER"
 #define APP_SPLASH_RGB RGB(255, 132, 112)   /* GLOUPI BREAKS red (gfx.c RED's brightest) */
 #define APP_SYS_TEXT                     /* the platform's own screens (crash, safe mode, update, calibration) write in
@@ -19,9 +19,14 @@ void app_splash(void);
 #define CH_TAGLINE 0                     /* GLOUPI BREAKS: no "AMEN CHOPPER  FOR THE FM-1" under the name */
 #define CH_LOGO 1                        /* LOAF BREAKER: its picture on the splash, 1.5 s (splash_data.h), its
                                           * lettering on the start screen (title_data.h) */
+#define CH_TITLE_ART 0                   /* kubyz12o: the start screen's LOAF BREAKER lettering as the font, not
+                                          * title_data.h (6 KB of the app slot for KUBYZ's modes); the splash keeps it */
 #define CH_DEMO 0                        /* GLOUPI BREAKS: no demo (CHOPPAH: 1, ui/demo.c) */
 #define APP_PALETTE 3u                   /* gfx.c's red (GLOUPI BREAKS; CHOPPAH: 1u, amber) */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
+#define FM1B_UAC_DEEP 1                  /* LOAF KUBYZ: the USB recording a half more in hand (+5.8 ms): its renders run past
+                                          * ~40 % of their time, and the ring ran dry: whole-frame holds ~70..200 a minute
+                                          * in Catch takes, the FM-1 itself never late (log: late 0), 29 Nov 2026 */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the
                                           * Bluetooth audio queue) */
 #if defined(__has_include)               /* LOAF BREAKER: the release's own number (gloupi.yml writes it: 0.100 ...,
