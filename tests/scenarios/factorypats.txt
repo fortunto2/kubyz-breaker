@@ -1,0 +1,10 @@
+# KUBYZ BREAKER (kubyz12u): a new FM-1 starts with the factory patterns (app/factory_pats.h, the author's 64), not empty:
+# P2's kick and hat lanes as the backup they were made from has them (P1 has no drums).
+#   app/build/host/kubyz-breaker_host tests/scenarios/factorypats.txt app/build/scenarios
+wait 4200
+turn PRESET 1 10
+wait 400
+expect pattern 1
+expect lane_kick >0
+expect lane_hat >0
+shot factory_p2.png

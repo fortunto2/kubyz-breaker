@@ -256,3 +256,12 @@ while an update was written: now the kubyz icon (tools/make_egg.py art/kubyz_ico
 --smooth, 5,043 B instead of 6,907: the package 619,411 B). SCREEN FX's eighth, LOAF LORD (32 x 32 faces falling), is
 KUBYZ: the same rain with the icon (ui/common.c LOAF_PX regenerated, 512 B as before). README opens with a table of what
 differs from LOAF BREAKER; fmhub.json's `what` says it too.
+
+## 12u: the author's 64 patterns as the factory ones (30 Nov 2026)
+Patterns live in the saves, not the firmware: anyone installing it got 64 empty ones (under pat_names.h's names).
+Now `app/factory_pats.h` holds the 64 from a backup of the author's FM-1 (`tools/make_factory_pats.py BACKUP app/factory_pats.h`:
+per group OBJ_PG0/KG0/SG0 + g and its part of OBJ_DX, each LZSS-packed on its own, 22,912 B as 3,836 B; `fp_unpack` in
+app.c, checked byte for byte against the backup). A group with no objects of its own (a new FM-1, RESET ALL, an older
+save's groups past P16) comes in as `grp_factory(g)`; a saved group never changes. Image 579,548 B of 581,564 (~2 KB
+left). Scenario factorypats (a new FM-1: P2's kick and hat lanes). To refresh them: back up the FM-1
+(`fm1_backup.py backup F --magic LBRK`), run the tool, build.

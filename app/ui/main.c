@@ -509,12 +509,13 @@ static void reset_all(void)
     settings_apply();
     pat_apply();
     pat_next = -1;
-    {                                    /* (LOAF BREAKER: the four groups of patterns empty, P1-16 in) */
+    {                                    /* (LOAF BREAKER: the four groups of patterns empty, P1-16 in; KUBYZ BREAKER: the factory ones) */
         uint32_t g;
         park.on = 0u;                    /* (0.9.99: a parked group forgotten: cleared with the rest) */
         grp_unsaved = 0u;
         for (g = NGRP; g-- > 0u;) {
             set.pgrp = (uint8_t)g;
+            grp_factory(g);              /* (kubyz12u: the factory patterns, not empty) */
             (void)grp_save();
         }
     }

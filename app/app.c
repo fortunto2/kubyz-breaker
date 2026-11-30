@@ -1531,6 +1531,44 @@ static int grp_has(uint32_t g)           /* the group's own objects there, whole
     return plat_store_size(OBJ_PG0 + g) == (int)sizeof pats.p && plat_store_size(OBJ_KG0 + g) == (int)KH_SIZE &&
            plat_store_size(OBJ_SG0 + g) == (int)sizeof steps.b;
 }
+/* KUBYZ BREAKER (kubyz12u): the factory patterns, the author's 64 (tools/make_factory_pats.py from a backup, LZSS):
+ * a group with no objects of its own (a new FM-1, RESET ALL, an older save's groups past P16) starts with them, not
+ * empty. A saved group never changes */
+#include "factory_pats.h"
+static int fp_unpack(uint32_t i, void *dst, uint32_t size)   /* FP_Z's part i into dst: 0 if its size isn't size */
+{
+    uint8_t *o = (uint8_t *)dst;
+    const uint8_t *z = FP_Z + FP_AT[i][0];
+    uint32_t n = 0, bit;
+    if (FP_AT[i][1] != size)
+        return 0;
+    while (n < size) {
+        uint32_t flag = *z++;
+        for (bit = 0; bit < 8u && n < size; bit++) {
+            if (flag >> bit & 1u)
+                o[n++] = *z++;
+            else {
+                uint32_t v = (uint32_t)z[0] | (uint32_t)z[1] << 8, off = (v >> 4) + 1u, len = (v & 15u) + 3u;
+                z += 2;
+                while (len-- && n < size) {
+                    o[n] = o[n - off];
+                    n++;
+                }
+            }
+        }
+    }
+    return 1;
+}
+static void grp_blank(void);
+static void grp_factory(uint32_t g)      /* the group in RAM (and its dx) as group g of the factory patterns */
+{
+    g %= NGRP;
+    if (!fp_unpack(g * 4u, pats.p, sizeof pats.p) || !fp_unpack(g * 4u + 1u, pats.kn, KH_SIZE) ||
+        !fp_unpack(g * 4u + 2u, steps.b, sizeof steps.b) || !fp_unpack(g * 4u + 3u, dx.b[g], sizeof dx.b[g])) {
+        grp_blank();
+        memset(dx.b[g], 0, sizeof dx.b[g]);
+    }
+}
 static void grp_blank(void)              /* the group in RAM: 16 empty patterns (pat_defaults' own) */
 {
     uint32_t i, k;
@@ -1551,10 +1589,8 @@ static void grp_load(uint32_t g)         /* group g into RAM (none saved yet: em
     g %= NGRP;
     if (!grp_has(g) || plat_store_load(OBJ_PG0 + g, pats.p, sizeof pats.p) != (int)sizeof pats.p ||
         plat_store_load(OBJ_KG0 + g, pats.kn, KH_SIZE) != (int)KH_SIZE ||
-        plat_store_load(OBJ_SG0 + g, steps.b, sizeof steps.b) != (int)sizeof steps.b) {
-        grp_blank();
-        memset(dx.b[g], 0, sizeof dx.b[g]);
-    }
+        plat_store_load(OBJ_SG0 + g, steps.b, sizeof steps.b) != (int)sizeof steps.b)
+        grp_factory(g);                  /* (kubyz12u: the factory patterns, not empty) */
     set.pgrp = (uint8_t)g;
     dx_lens();
     grp_sum = grp_hash();
@@ -2609,6 +2645,7 @@ static int16_t rum_line[4096] PLAT_POOL;   /* LOAF BREAKER: the kick's RUMBLE, i
 void app_init(void)
 {
     int fresh = 0;                       /* (0.9.33: no settings saved: a new FM-1) */
+    int pats_fresh = 0;                  /* (kubyz12u: no patterns saved) */
 #if FM1B_CPU2
     (void)plat_cpu2_set(1);              /* (kubyz12i: the second core for the kick's synth, PRD E-8; fm1.toml
                                           * cpu2_fallback: a unit whose second core misreads goes on with one) */
@@ -2666,8 +2703,10 @@ void app_init(void)
             plat_store_load(OBJ_PAT, &pats, (uint32_t)sz) != sz)
             pats.magic = 0u;
     }
-    if (pats.magic != PAT_MAGIC && pats.magic != PAT2_MAGIC && pats.magic != PAT1_MAGIC)
+    if (pats.magic != PAT_MAGIC && pats.magic != PAT2_MAGIC && pats.magic != PAT1_MAGIC) {
         pat_defaults();
+        pats_fresh = 1;                  /* (kubyz12u: no patterns saved: the factory ones, below) */
+    }
     {                                    /* (0.9.95: the KICK LAB, set2 after it) */
         int n = plat_store_load(OBJ_KLAB, lb_bu_buf, sizeof lb_bu_buf);
         set2_defaults();
@@ -2780,6 +2819,14 @@ void app_init(void)
             kick_bar_set(p, 3u, kick_bar(p, 1u));
         }
         pats.magic = PAT_MAGIC;
+    }
+    if (pats_fresh) {                    /* (kubyz12u: a new FM-1: every group's bars 3-4, then its group, factory) */
+        uint32_t g;
+        for (g = 0; g < NGRP; g++)
+            (void)fp_unpack(g * 4u + 3u, dx.b[g], sizeof dx.b[g]);
+        dx_old = 0u;
+        if (!grp_has(set.pgrp % NGRP))
+            grp_factory(set.pgrp);
     }
     set.pgrp %= NGRP;                    /* LOAF BREAKER: the group saved with its own objects: those; none (a save from
                                           * before the 64): OBJ_PAT's, written to its own now (the sound not started) */

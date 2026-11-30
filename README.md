@@ -26,6 +26,7 @@ breaks for recordings of a real kubyz and adds a way of playing them that lets t
 | Main page knobs | GATE, break and drum filters | **KUBYZ mode**: 13 modes from RAVE to AMBIENT, SPAN, LENGTH, SPACE (hold FX for the old knobs) |
 | Slices | 16ths, rearranged by the generator | long pieces (an 8th up to a bar), rests, swaps only between slices with the same **vowel** |
 | Tuning | as recorded | every break in C# at 120 BPM, the reed's note; the kick's tail on G#1 |
+| Patterns | empty | 64 built in, made on the kubyz |
 | Kick styles | 9 | + KUBYZ, KUBYZ DEEP, KUBYZ DUB |
 | USB audio | stereo | 4 channels: master + dry break and drum stems |
 | Engine | | kick synth on the second core (no crackle), SAVE without a click |
@@ -56,6 +57,11 @@ piece plays, how long it is, how much silence is left, and whether swaps keep th
 K2 to K4 bend the mode (SPAN, LENGTH, SPACE). The same four knobs are on PERFORM, the main page; hold FX to turn
 PERFORM's own (GATE, the break and drum filters, HOME K4). PRESETS keeps picking patterns. The pieces never slow down: a longer
 piece of the recording plays, at its own pitch.
+
+**64 patterns built in.** A new FM-1 (and RESET ALL) starts with the author's 64 patterns: drums for breakbeat, jungle,
+four on the floor and half-time, break chops, the kubyz played through. They come from a backup of his FM-1
+(`tools/make_factory_pats.py`, 3.8 KB packed). Patterns already saved on an FM-1 (from LOAF BREAKER, say) are kept:
+RESET ALL brings the built-in ones.
 
 **Vowels.** Each slice is sorted by its formants into three vowel classes when the break loads. With VOWEL up, the
 generator swaps a slice only for one that "says" the same vowel, so the phrase stays a phrase.
