@@ -6,6 +6,7 @@ Long melodic pieces, rests, vowels. Ambient, deep house, dub, breaks, rave.</p>
 
 <p align="center">
 <a href="../../releases/latest"><b>Download</b></a> ·
+<a href="https://soundcloud.com/rust-salavatov/sets/kubyz-breaker"><b>Listen: the album</b></a> ·
 <a href="#install">Install</a> ·
 <a href="#the-sound-pack">Sound pack</a> ·
 <a href="https://apps.apple.com/app/jaw-harp-synth/id6758465213">iPhone app</a> ·
@@ -34,6 +35,9 @@ breaks for recordings of a real kubyz and adds a way of playing them that lets t
 | Look | LOAF LORD | kubyz icon, own name and identity `FM-1_8712` |
 
 ## Hear it
+
+**[KUBYZ BREAKER, the album on SoundCloud](https://soundcloud.com/rust-salavatov/sets/kubyz-breaker)**: 13 tracks
+played live on the FM-1 by this firmware, one take each.
 
 Three live takes from the FM-1, 30 s each, with the break and drum stems drawn under the master:
 [take 1](../../releases/latest/download/demo-1.mp4) · [take 2](../../releases/latest/download/demo-2.mp4) ·
