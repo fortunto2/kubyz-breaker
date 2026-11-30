@@ -7,5 +7,6 @@
   ],
   "image": "docs/img/kubyz/icon.png",
   "color": "#FFFFFF",
-  "video": "https://github.com/fortunto2/kubyz-breaker/releases/download/v1.0.0/demo-1.mp4"
+  "video": "https://github.com/fortunto2/kubyz-breaker/releases/download/v1.0.0/demo-1.mp4",
+  "verify": "hub-35be0f92"
 }
