@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal (felucca-bsp loader/ldr_screen.c); CHOPPAH's look, 2026; LOAF BREAKER's, 2026 */
 /* LOAF BREAKER's update screen: the update loader's own (felucca-bsp loader/ldr_screen.c, which build.sh swaps this in
- * for while the firmware builds, ldr_loaf.h beside it). Black: LOAF BREAKER (its face and lettering, ldr_loaf.h,
+ * for while the firmware builds, ldr_loaf.h beside it). Black: KUBYZ BREAKER (the kubyz icon, ldr_loaf.h,
  * tools/make_egg.py) at the top, "UPDATING" in white and "DO NOT UNPLUG" in red under it, and at the very bottom the
  * slice mark (sixteen bars, two chopped out of line) filling in white as the app area is written: the progress (the
  * segmented bar and CHOPPAH's name are gone). Only the drawing differs from the original: the panel's start (reset,

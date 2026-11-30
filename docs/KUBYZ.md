@@ -249,3 +249,10 @@ playhead redraw, Catch's slice marker CC 106) stayed on the slice it began on: "
 does not move". The voice now carries `kz` (set in `kz_step`, cleared by `trigger`) and, for such a voice only, the
 status reports the slice under the playhead. Only KUBYZ: a key loop and the split halves keep the started slice
 (three engine tests read it that way).
+
+## 12t: no LOAF LORD left (30 Nov 2026)
+The update screen (app/loader/ldr_loaf.h, felucca-bsp's loader with LOAF's picture) showed LOAF BREAKER's face and lettering
+while an update was written: now the kubyz icon (tools/make_egg.py art/kubyz_icon.png --name LDR_LOAF --fit 129x129
+--smooth, 5,043 B instead of 6,907: the package 619,411 B). SCREEN FX's eighth, LOAF LORD (32 x 32 faces falling), is
+KUBYZ: the same rain with the icon (ui/common.c LOAF_PX regenerated, 512 B as before). README opens with a table of what
+differs from LOAF BREAKER; fmhub.json's `what` says it too.

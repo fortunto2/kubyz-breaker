@@ -18,6 +18,20 @@ one note and moves by its overtones. Chopped into 16ths like an Amen, all of tha
 KUBYZ BREAKER is a fork of [LOAF BREAKER](https://github.com/FLEXOR-R/loaf-breaker) by FLEXOR. It swaps the record
 breaks for recordings of a real kubyz and adds a way of playing them that lets the reed ring.
 
+**What is different from LOAF BREAKER**
+
+| | LOAF BREAKER | KUBYZ BREAKER |
+|---|---|---|
+| Breaks | Amen and record breaks | 10 recordings of a real kubyz (Tatar, Bashkir, Yakut), the author's own, free as a CC BY sound pack |
+| Main page knobs | GATE, break and drum filters | **KUBYZ mode**: 13 modes from RAVE to AMBIENT, SPAN, LENGTH, SPACE (hold FX for the old knobs) |
+| Slices | 16ths, rearranged by the generator | long pieces (an 8th up to a bar), rests, swaps only between slices with the same **vowel** |
+| Tuning | as recorded | every break in C# at 120 BPM, the reed's note; the kick's tail on G#1 |
+| Kick styles | 9 | + KUBYZ, KUBYZ DEEP, KUBYZ DUB |
+| USB audio | stereo | 4 channels: master + dry break and drum stems |
+| Engine | | kick synth on the second core (no crackle), SAVE without a click |
+| Control | | `tools/kubyz.py` and a Claude Code skill over USB MIDI |
+| Look | LOAF LORD | kubyz icon, own name and identity `FM-1_8712` |
+
 ## Hear it
 
 Three live takes from the FM-1, 30 s each, with the break and drum stems drawn under the master:
