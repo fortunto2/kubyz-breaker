@@ -91,6 +91,9 @@ jobs:
             '<meta http-equiv="refresh" content="0; url=https://rustman.org/projects/project-kubyz-breaker/">' \
             '<link rel="canonical" href="https://rustman.org/projects/project-kubyz-breaker/">' \
             '<p><a href="https://rustman.org/projects/project-kubyz-breaker/">KUBYZ BREAKER</a> · <a href="emu/">Try it</a> · <a href="install/">Install</a> · <a href="start.html">The tools</a></p>' > site/index.html
+          # superduper-analytics (cookieless, no per-person id): page views per tool, emu/ = tried, install/ = installing
+          find site -name '*.html' ! -path site/index.html -exec perl -0pi -e 's#</head>#<script defer src="https://analytics.superduperai.co/sda.js" data-source="kubyz-breaker"></script>\n</head>#' {} +
+          grep -l 'data-source="kubyz-breaker"' site/emu/index.html site/install/index.html site/start.html
 
       - uses: actions/upload-pages-artifact@v3
         with:
