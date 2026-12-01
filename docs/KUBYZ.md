@@ -274,3 +274,12 @@ fingerprint system. Why: the author releases his own tracks built on these sound
 ID; under CC BY anyone could register a track made of them and claim his uploads (and CC BY forbids no such thing).
 Copies from v1.0.0-1.0.2 stay CC BY (a CC licence can't be taken back). The release zip carries LICENSE.md instead
 of the one-line LICENSE.txt.
+
+## The drums' look-ahead limiter (kubyz12r/12s, 30 Nov 2026)
+"Треск, перегруз на бочках": the DRUMS stem clipped on 14-16 % of hits (07, 08), always with a snare in them. The
+snare's crack is its first 2 ms, ~9 dB over its body; at +12 dB over internal full scale it slammed the master's
+one-sample limiter. 12r put a 0.5 ms-attack limiter on `perc[]` (snare, hat, clap; not the kick): too slow, lone
+snares still -3 dBFS on the stem. 12s looks ahead `PERC_LA` 64 samples (drums 1.45 ms late, 256 B of pool), ceiling
+`PERC_CEIL` 1.4 (-9 dBFS on the stem, a loud kick's peak), release ~55 ms. Same tracks re-recorded by demo_album.py:
+stem clip runs 132 -> 0 (07), 73 -> 0 (08), kick level unchanged. Measure: scratchpad-style `takecmp.py` /
+`clipwho.py` (clip runs on stems.wav ch 4, which notes sit under each clip).

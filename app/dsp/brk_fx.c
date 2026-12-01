@@ -57,6 +57,14 @@ void brk_fx_tail(uint32_t on) { p_tail = on; }
 static volatile uint32_t p_kecho;        /* LOAF BREAKER (0.9.60): KILL BREAK's echo ringing: 1 + its time (DUB's 1/8 3/16
                                           * 1/4 3/8), the delay after the chain set for it while the DUB pad isn't held */
 void brk_fx_kill_echo(uint32_t t) { p_kecho = t; }
+/* KUBYZ (kubyz12p): the RING. Each slice of the break has its place in stereo by where it sits in the break (1 centre,
+ * 5 left, 9 centre, 13 right, round), so a chop flies to where its piece lives. Added as side alone after the chain
+ * (l - s, r + s), from the break past the DJ filter, high-passed at ~200 Hz: the chain stays mono (its cost as
+ * before), the mono sum is untouched, the low end in the middle. The place glides (~40 ms): fast chops stay near the
+ * middle, long pieces go out wide */
+static volatile float p_ring;            /* the target: -1 left .. 1 right, times the width */
+static float ring_p, ring_hp;
+void brk_fx_ring(float side) { p_ring = side; }
 static float djk_s;                      /* its smoothed position */
 static float ps_s[BRK_FX_ALL][4];        /* (0.9.92) each slot's knobs and MIX, smoothed (mod_block) */
 static uint8_t ps_t[BRK_FX_ALL];         /* (the effect they were smoothed for) */
@@ -1228,6 +1236,7 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
     for (i = 0; i < n; i++) {
         float x = in[i], xl, xr, lp, ec = echo ? echo[i] : 0.0f, vb = verb ? verb[i] : 0.0f;
         float dv = thru ? thru[i] : post ? post[i] : 0.0f;   /* (the drums, into the chain or around it) */
+        float rs = 0.0f;
         int djon = !q->kick && (dj_s < -0.01f || dj_s > 0.01f);
         if (djon && q->soft) {           /* (0.9.97: MIX › FILTERS' SOFT: one pole, 6 dB) */
             if (q->fmode) {
@@ -1255,6 +1264,11 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
             ec = q->dj_hp ? h : lp;
             h = svf_run(&dj_v, &q->djc, vb, &lp);
             vb = q->dj_hp ? h : lp;
+        }
+        if (!q->kick) {                  /* (kubyz12p: the RING's side, from the break alone, the drums not in it) */
+            ring_p += (p_ring - ring_p) * 0.000567f;   /* (~40 ms) */
+            ring_hp += (x - ring_hp) * 0.0285f;        /* (one pole at ~200 Hz) */
+            rs = (x - ring_hp) * ring_p;
         }
         if (thru)
             x += dv;
@@ -1292,6 +1306,8 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
             xl = x + (xl - x) * q->wet;
             xr = x + (xr - x) * q->wet;
         }
+        xl -= rs;                        /* (kubyz12p: the RING) */
+        xr += rs;
         if (post) {                      /* the drums around the chain join here, clean */
             xl += dv;
             xr += dv;

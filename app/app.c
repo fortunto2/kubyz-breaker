@@ -3160,6 +3160,10 @@ static void stems_out(uint32_t off, uint32_t m, const float *kick, const float *
 
 /* LOAF KUBYZ: STEREO: the mix made wide in its side alone, so it folds back to the same mono: side = the mix less
  * itself 7 ms later, high-passed at ~300 Hz (the kick and the bass stay in the middle), WIDE_G of it */
+#define RING_W 0.6f                      /* KUBYZ (kubyz12p): the RING's width, side over the break at the ends (L/R ~12 dB) */
+#define PERC_CEIL 1.4f                   /* KUBYZ (kubyz12r): the drums' limiter's ceiling (a loud kick's peak, -9 dBFS in the stem) */
+#define PERC_LA 64u                      /* KUBYZ (kubyz12s): its look-ahead, samples (1.45 ms) */
+#define RING_N 8u                       /* (kubyz12q: slices a turn) */
 #define WIDE_D 309u                      /* (7 ms) */
 #define WIDE_G 0.35f
 static void wide(float *l, float *r, uint32_t m)
@@ -3310,6 +3314,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         brk_render(mono, m);
         pt[1] = plat_ticks24();
         brk_status(&st);
+        if (st.slice >= 0)               /* KUBYZ (kubyz12p/q): the RING, a turn a bar of the break (8 slices, the kubyz
+                                          * breaks' 8ths): its beats centre, left, centre, right; a rest keeps the last place
+                                          * (kubyz12p turned once over the break's two bars: heard as bar 1 left, bar 2 right) */
+            brk_fx_ring(-RING_W * brk_sin_turns((float)(st.slice % RING_N) * (1.0f / (float)RING_N)));
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
             float want = (float)set.brk_level * 0.01f;
@@ -3730,6 +3738,36 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
 #endif
             perc_render(perc, m, pa, who, np);
+            {                            /* KUBYZ (kubyz12r): the drums' own peak limiter (snare, hat, clap; not the kick).
+                                          * A snare at +12 dB over full scale (its stem at 0 dBFS, 30 Nov 2026 takes) went
+                                          * into the master's one-sample limiter: a crack on the hit and the break ducked.
+                                          * Held here to PERC_CEIL (a loud kick's peak). kubyz12s: with a look-ahead, the
+                                          * drums PERC_LA samples late (1.45 ms): the crack is the snare's first 2 ms,
+                                          * ~9 dB over its body, and 12r's 0.5 ms attack let it through untouched
+                                          * (lone snares still at -3 dBFS on the stem). The gain is down before the
+                                          * peak arrives, held over it, back in ~55 ms */
+                static float pla[PERC_LA] PLAT_POOL;
+                static float pg = 1.0f, ph = 1.0f;
+                static uint32_t pw_i, pn;
+                uint32_t z;
+                for (z = 0; z < m; z++) {
+                    float x = perc[z], a = x < 0.0f ? -x : x, y;
+                    float want = a > PERC_CEIL ? PERC_CEIL / a : 1.0f;
+                    if (want <= ph) {
+                        ph = want;
+                        pn = PERC_LA;
+                    } else if (pn) {
+                        pn--;
+                    } else {
+                        ph += (want - ph) * 0.00038f;
+                    }
+                    pg = ph < pg ? pg + (ph - pg) * 0.15f : ph;
+                    y = pla[pw_i];
+                    pla[pw_i] = x;
+                    pw_i = pw_i + 1u < PERC_LA ? pw_i + 1u : 0u;
+                    perc[z] = y * pg;
+                }
+            }
 #if FM1B_CPU2
             if (k2 && plat_cpu2_wait() < 0) {   /* (the second core given up: the job may have run in part, and
                                           * kick_render moves the voices, so a rerun would play this block twice:
