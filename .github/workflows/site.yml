@@ -85,6 +85,12 @@ jobs:
           ./build.sh --release "$VERSION"
           ./build.sh --web --release "$VERSION"
           /usr/bin/python3 base/tools/make_site.py app "app/build/kubyz-breaker-$VERSION.fwsc" "$VERSION" site
+          # the front page is the project's page on rustman.org; this site keeps the tools (emu/, install/, ...)
+          mv site/index.html site/start.html
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><title>KUBYZ BREAKER</title>' \
+            '<meta http-equiv="refresh" content="0; url=https://rustman.org/projects/project-kubyz-breaker/">' \
+            '<link rel="canonical" href="https://rustman.org/projects/project-kubyz-breaker/">' \
+            '<p><a href="https://rustman.org/projects/project-kubyz-breaker/">KUBYZ BREAKER</a> · <a href="emu/">Try it</a> · <a href="install/">Install</a> · <a href="start.html">The tools</a></p>' > site/index.html
 
       - uses: actions/upload-pages-artifact@v3
         with:

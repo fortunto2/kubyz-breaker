@@ -1,12 +1,13 @@
 {
   "what": "A fork of LOAF BREAKER played on the Bashkir kubyz: real kubyz recordings instead of record breaks, 13 KUBYZ modes from rave to ambient with long pieces, rests and vowel-true swaps, breaks tuned to the reed, kubyz kick styles, break and drum stems over USB.",
   "author": "fortunto2",
-  "sounds": "own: every break is the author's own Tatar, Bashkir and Yakut kubyz playing, free in your music with credit, no Content ID; the drums are synthesized",
   "kinds": [
     "drums"
   ],
+  "play": "https://fortunto2.github.io/kubyz-breaker/emu/",
+  "sounds": "own: every break is the author's own Tatar, Bashkir and Yakut kubyz playing, free in your music with credit, no Content ID; the drums are synthesized",
   "image": "docs/img/kubyz/icon.png",
   "color": "#FFFFFF",
-  "video": "https://github.com/fortunto2/kubyz-breaker/releases/download/v1.0.0/demo-1.mp4",
+  "video": "https://github.com/fortunto2/kubyz-breaker/releases/download/v1.0.4/kubyz-breaker-video.mp4",
   "verify": "hub-35be0f92"
 }
