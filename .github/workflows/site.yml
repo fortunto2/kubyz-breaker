@@ -1,0 +1,101 @@
+# KUBYZ BREAKER's site on GitHub Pages: fm1-base's pages (emulator, installer, mirror, backup, manual) for the latest
+# release vA.B.C, with KUBYZ BREAKER's own front page (docs/site/landing.md). LOAF BREAKER's styled site
+# (tools/site_style.py) is FLEXOR's: its name, its counter, its breaks library; not used here.
+name: Site
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  EMSDK_VERSION: 3.1.74
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Version
+        run: |
+          case "$GITHUB_REF_NAME" in v[0-9]*.[0-9]*.[0-9]*) V="${GITHUB_REF_NAME#v}" ;;
+            *) V="$(git ls-remote --tags origin 'v*.*.*' | sed 's|.*refs/tags/v||; s|\^{}$||' | sort -uV | tail -1)" ;; esac
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "KUBYZ BREAKER $V" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pillow with raqm (the build's fonts)
+        run: |
+          raqm() { /usr/bin/python3 -c 'from PIL import features; raise SystemExit(not features.check("raqm"))' 2>/dev/null; }
+          raqm || /usr/bin/python3 -m pip install -q --user --break-system-packages Pillow
+          raqm || { sudo apt-get update -qq && sudo apt-get install -y -qq libfribidi0; }
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/fw-AC79_AIoT_SDK
+          key: jieli-${{ runner.os }}-${{ hashFiles('scripts/bootstrap.sh') }}
+
+      - name: fm1-base, JieLi toolchain and AC79 SDK files
+        env:
+          PYTHON: /usr/bin/python3
+          BOOTSTRAP_USB: 0
+        run: sh scripts/bootstrap.sh
+
+      - uses: actions/cache@v4
+        id: emsdk
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ env.EMSDK_VERSION }}-${{ runner.os }}
+
+      - name: Emscripten ${{ env.EMSDK_VERSION }}
+        run: |
+          if [ "${{ steps.emsdk.outputs.cache-hit }}" != true ]; then
+            git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+            "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
+            "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
+            rm -rf "$HOME/emsdk/downloads"
+          fi
+          . "$HOME/emsdk/emsdk_env.sh" >/dev/null 2>&1
+          echo "$EMSDK" >> "$GITHUB_PATH"
+          echo "$EMSDK/upstream/emscripten" >> "$GITHUB_PATH"
+          echo "EMSDK=$EMSDK" >> "$GITHUB_ENV"
+          echo "EMSDK_NODE=$EMSDK_NODE" >> "$GITHUB_ENV"
+
+      - name: Firmware, emulator and site
+        env:
+          PYTHON: /usr/bin/python3
+        run: |
+          cp docs/site/landing.md app/site/landing.md
+          mkdir -p app/site/img && cp docs/img/kubyz/screens.png app/site/img/kubyz_screens.png
+          # the manual is LOAF BREAKER's (KUBYZ BREAKER keeps its controls): say so above it
+          { printf '# KUBYZ BREAKER: the controls\n\nKUBYZ BREAKER keeps the controls of LOAF BREAKER by FLEXOR, so this is its manual. KUBYZ mode (HOME, after PERFORM) is described in [docs/KUBYZ.md](https://github.com/fortunto2/kubyz-breaker/blob/main/docs/KUBYZ.md).\n\n'; sed '1s/^# /## /' app/docs/MANUAL.md; } > manual.tmp && mv manual.tmp app/docs/MANUAL.md
+          ./build.sh --release "$VERSION"
+          ./build.sh --web --release "$VERSION"
+          /usr/bin/python3 base/tools/make_site.py app "app/build/kubyz-breaker-$VERSION.fwsc" "$VERSION" site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
