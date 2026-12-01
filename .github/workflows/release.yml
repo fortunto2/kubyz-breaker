@@ -75,7 +75,7 @@ jobs:
           name: KUBYZ BREAKER ${{ env.VERSION }}
           body: |
             Install `kubyz-breaker-${{ env.VERSION }}.fwsc` with fm1-base's web installer (Chrome or Edge, the FM-1 on
-            USB, other MIDI tabs closed): https://charlesvestal.github.io/fm1-base/install/
+            USB, other MIDI tabs closed): https://fortunto2.github.io/kubyz-breaker/install/
             The sound pack (`kubyz-breaker-sounds-${{ env.VERSION }}.zip`): every kubyz recording behind the firmware,
             free in your own music (KUBYZ BREAKER Sound License: credit, no resale as a pack, no Content ID).
           files: |

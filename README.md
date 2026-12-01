@@ -7,7 +7,8 @@ Long melodic pieces, rests, vowels. Ambient, deep house, dub, breaks, rave.</p>
 <p align="center">
 <a href="../../releases/latest"><b>Download</b></a> ·
 <a href="https://soundcloud.com/rust-salavatov/sets/kubyz-breaker"><b>Listen: the album</b></a> ·
-<a href="#install">Install</a> ·
+<a href="https://fortunto2.github.io/kubyz-breaker/emu/"><b>Try it in the browser</b></a> ·
+<a href="https://fortunto2.github.io/kubyz-breaker/install/">Install</a> ·
 <a href="#the-sound-pack">Sound pack</a> ·
 <a href="https://apps.apple.com/app/jaw-harp-synth/id6758465213">iPhone app</a> ·
 <a href="https://github.com/fortunto2/superduper-dsp">Kubyz plugin</a>
@@ -38,6 +39,8 @@ breaks for recordings of a real kubyz and adds a way of playing them that lets t
 
 **[KUBYZ BREAKER, the album on SoundCloud](https://soundcloud.com/rust-salavatov/sets/kubyz-breaker)**: 13 tracks
 played live on the FM-1 by this firmware, one take each.
+
+**[The FM-1 playing it, with its screen](../../releases/download/v1.0.4/kubyz-breaker-video.mp4)** (30 s: three breaks, four modes, a drop).
 
 Three live takes from the FM-1, 30 s each, with the break and drum stems drawn under the master:
 [take 1](../../releases/latest/download/demo-1.mp4) · [take 2](../../releases/latest/download/demo-2.mp4) ·
@@ -88,7 +91,7 @@ which gave crackles. SAVE fades the sound out around the flash write, so saving 
 
 1. Download `kubyz-breaker-*.fwsc` from [Releases](../../releases/latest).
 2. Close every browser tab that uses MIDI (web editors, the Firmware Hub).
-3. Install it with [fm1-base's installer](https://charlesvestal.github.io/fm1-base/install/) or M-Flasher.
+3. Install it with [the web installer](https://fortunto2.github.io/kubyz-breaker/install/) (Chrome or Edge), fm1-base's or M-Flasher.
 
 Identity `FM-1_8712…`. Going back to LOAF BREAKER or any other firmware works the same way.
 

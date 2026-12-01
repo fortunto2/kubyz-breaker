@@ -41,5 +41,5 @@ credits = "A fork of LOAF BREAKER by FLEXOR, built on CHOPPAH by Laurens Profitt
 author = "fortunto2 (KUBYZ BREAKER), from LOAF BREAKER by FLEXOR, from CHOPPAH by Laurens Profittlich"
 description = "KUBYZ BREAKER chops breaks played on the Bashkir kubyz (mouth harp) for the M-VAVE FM-1: long melodic pieces of the recording, rests and swaps that keep the vowel, so a phrase stays a phrase. 13 KUBYZ modes (RAVE to AMBIENT, DRIFT, WHOLE) on the main page's knobs, breaks tuned to the reed's C#, the kick's tail on G#1, stems over USB (master, break, drums). Everything of LOAF BREAKER besides: its kick synth, drums, 64-step sequencer, songs with drops."
 tags = ["drum-machine", "sampler"]
-install = "https://charlesvestal.github.io/fm1-base/install/"
+install = "https://fortunto2.github.io/kubyz-breaker/install/"
 screenshot = "docs/img/kubyz/card.png"   # (KUBYZ BREAKER: the icon, 480 x 480)
