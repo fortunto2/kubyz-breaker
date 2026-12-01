@@ -14,6 +14,12 @@ Long melodic pieces, rests, vowels. Ambient, deep house, dub, breaks, rave.</p>
 <a href="https://github.com/fortunto2/superduper-dsp">Kubyz plugin</a>
 </p>
 
+<p align="center">
+<a href="../../releases/download/v1.0.4/kubyz-breaker-video.mp4"><img src="docs/img/kubyz/video.jpg" alt="Watch: the FM-1 playing KUBYZ BREAKER, with its screen (30 s)" height="242"></a>
+<a href="https://soundcloud.com/rust-salavatov/sets/kubyz-breaker"><img src="docs/img/kubyz/album.jpg" alt="Listen: KUBYZ BREAKER, the album on SoundCloud" height="242"></a>
+<br><sub>▶ the FM-1 with its screen, 30 s · the album, 13 tracks on SoundCloud</sub>
+</p>
+
 The kubyz is a Bashkir mouth harp: one steel reed, and the mouth shapes the sound into vowels. Its playing sits on
 one note and moves by its overtones. Chopped into 16ths like an Amen, all of that is lost: you only hear clicks.
 
@@ -38,7 +44,7 @@ breaks for recordings of a real kubyz and adds a way of playing them that lets t
 ## Hear it
 
 **[KUBYZ BREAKER, the album on SoundCloud](https://soundcloud.com/rust-salavatov/sets/kubyz-breaker)**: 13 tracks
-played live on the FM-1 by this firmware, one take each.
+made on the FM-1 with this firmware.
 
 **[The FM-1 playing it, with its screen](../../releases/download/v1.0.4/kubyz-breaker-video.mp4)** (30 s: three breaks, four modes, a drop).
 

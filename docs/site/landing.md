@@ -16,7 +16,8 @@ Version {{VERSION}}. Installing is at your own risk; the installer can put M-VAV
 - [Backup](backup/) Your patterns, kicks and tracks as one file.
 - [Download](firmware/{{PKG}}) The package, for any FM-1 installer.
 - [Sound pack](https://github.com/fortunto2/kubyz-breaker/releases/latest) Every kubyz recording behind the firmware, free in your own music with credit.
-- [The album](https://soundcloud.com/rust-salavatov/sets/kubyz-breaker) Thirteen tracks played live on the FM-1 with this firmware.
+- [Watch](https://github.com/fortunto2/kubyz-breaker/releases/download/v1.0.4/kubyz-breaker-video.mp4) The FM-1 playing it, with its screen, 30 s.
+- [The album](https://soundcloud.com/rust-salavatov/sets/kubyz-breaker) Thirteen tracks made on the FM-1 with this firmware.
 - [KUBYZ mode](https://github.com/fortunto2/kubyz-breaker/blob/main/docs/KUBYZ.md) What each mode does, and why.
 - [The manual](manual/) The controls: LOAF BREAKER's manual, which KUBYZ BREAKER keeps.
 
